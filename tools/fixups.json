@@ -1,0 +1,13 @@
+{
+  "_说明": "OCR 把词头认错的条目，逐条人工修。w = 用哪个词去 CMU 词典查音标；label = 界面上显示的词头（不给就直接用原词）；ipa = 直接指定音标，不再查词典。",
+  "bathrooom": { "w": "bathroom" },
+  "Bathrooom": { "w": "bathroom" },
+  "café": { "w": "cafe", "label": "café" },
+  "cean": { "w": "ocean" },
+  "hot-dog": { "w": "hotdog", "label": "hot-dog" },
+  "interestintrist": { "w": "interest" },
+  "maths": { "w": "math", "label": "maths", "ipa": "/mæθs/" },
+  "P.E.": { "w": "p", "label": "P.E.", "ipa": "/ˌpiː ˈiː/" },
+  "stomachache": { "w": "stomach", "label": "stomachache", "ipa": "/ˈstʌməkeɪk/" },
+  "toothache": { "w": "tooth", "label": "toothache", "ipa": "/ˈtuːθeɪk/" }
+}

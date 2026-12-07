@@ -1,0 +1,754 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#F4EFE4" />
+<title>考纲词汇 · 原研哉方向</title>
+<!--
+  设计方向：原研哉（Kenya Hara）的「白 / 空 / 日常性」
+  哲学：白不是无色，是装得下一切的容器；所以一屏只留一个主角，其余退成纸的呼吸。
+  母题：刻度 —— 今天 = 20 根墨线，整本词库 = 25 个字母刻度；唯一的朱砂只标「你站在哪」。
+  色彩：纸（暖白）+ 墨（4 级灰度）+ 一个强调色（朱砂 #9C3325）。无第二色。
+  字体：英文 Palatino（书页衬线）/ 中文 PingFang SC（系统无衬线）。
+  图形：只允许「一条线」与「一个圆」——竖刻度、手绘横线、发音按钮的圆。
+-->
+<style>
+/* ============ 1. 纸与墨 ============ */
+:root{
+  --paper:      #F4EFE4;   /* 底：有一点温度的白 */
+  --paper-2:    #FAF6EE;   /* 抬起的一层纸 */
+  --sheet:      #FCF9F3;   /* 卡片纸 */
+  --desk:       #E3DCCC;   /* 放手机的桌面，只出现在外部 */
+
+  --ink:        #1B1815;   /* 墨，不是纯黑 */
+  --ink-1:      #3A342E;
+  --ink-2:      #6A6159;   /* 5.28:1 */
+  --ink-3:      #726A61;   /* 4.64:1 —— 最小字号的上限 */
+
+  --rule:       rgba(27,24,21,.16);
+  --rule-soft:  rgba(27,24,21,.09);
+  --hair:       rgba(27,24,21,.13);
+
+  --seal:       #9C3325;   /* 唯一的强调色：朱砂。6.29:1 */
+
+  --serif: "Palatino Linotype", Palatino, "Iowan Old Style", "Book Antiqua", Georgia, "Songti SC", "STSong", serif;
+  --sans: "PingFang SC", "Hiragino Sans GB", "Source Han Sans SC", "Noto Sans CJK SC", "Microsoft YaHei", system-ui, sans-serif;
+
+  --pad: 24px;
+}
+
+*{ box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
+
+html,body{ height:100%; }
+body{
+  background:var(--desk);
+  display:grid; place-items:center; overflow:hidden;
+  font-family:var(--sans);
+  color:var(--ink);
+  -webkit-font-smoothing:antialiased;
+  -moz-osx-font-smoothing:grayscale;
+}
+
+/* ============ 2. 机身 390×844 ============ */
+.stage{
+  position:relative;
+  width:390px; height:844px;
+  background:var(--paper);
+  display:grid; grid-template-rows:1fr 78px;
+  overflow:hidden;
+}
+@media (min-width:436px) and (min-height:890px){
+  .stage{
+    box-shadow:0 0 0 1px rgba(27,24,21,.10), 0 36px 90px -40px rgba(27,24,21,.55);
+  }
+}
+
+.viewport{ position:relative; overflow:hidden; }
+
+.screen{
+  position:absolute; inset:0;
+  display:flex; flex-direction:column;
+  padding:0 var(--pad);
+  opacity:0; visibility:hidden;
+  transition:opacity .22s ease, visibility .22s;
+}
+.screen.is-active{ opacity:1; visibility:visible; }
+
+/* ============ 3. 通用文字 ============ */
+.k{
+  font-size:12px; line-height:1; letter-spacing:.16em;
+  color:var(--ink-3); font-weight:400;
+}
+.topbar{
+  margin-top:50px; height:22px; flex:none;
+  display:flex; align-items:baseline; justify-content:space-between;
+}
+.date{ font-size:13px; letter-spacing:.06em; color:var(--ink-2); }
+
+/* 档案切换 —— 两个词，一条细线 */
+.profile{ display:flex; align-items:center; gap:9px; }
+.profile button{
+  font:inherit; font-size:13px; letter-spacing:.08em;
+  color:var(--ink-3); background:none; border:0; cursor:pointer; padding:2px 0;
+  transition:color .18s;
+}
+.profile button.is-on{ color:var(--ink); }
+.profile .pline{ width:1px; height:10px; background:var(--rule); }
+
+/* ============ 4. 首页 ============ */
+.hero{ margin-top:30px; flex:none; }
+.hero-num{ display:flex; align-items:baseline; margin-top:12px; }
+.hero-num .num{
+  font-family:var(--serif); font-size:118px; line-height:.78;
+  letter-spacing:-.03em; color:var(--ink); font-weight:400;
+}
+.hero-num .slash{
+  font-family:var(--serif); font-size:26px; color:var(--ink-3);
+  margin:0 10px 0 8px; transform:translateY(-6px);
+}
+.hero-num .tot{
+  font-family:var(--serif); font-size:30px; color:var(--ink-3); letter-spacing:.01em;
+}
+
+.ruler{
+  display:flex; justify-content:space-between; align-items:flex-end;
+  height:30px; margin-top:22px;
+}
+.ruler i{ display:block; width:2px; height:15px; background:rgba(27,24,21,.13); }
+.ruler i.done{ background:var(--ink-1); }
+.ruler i.now{ height:30px; background:var(--seal); }
+
+.hero-note{ margin-top:13px; font-size:14px; color:var(--ink-2); letter-spacing:.03em; }
+
+/* 手绘横线：只做一条，作为章节之间的呼吸 */
+.hand{ display:block; margin-top:28px; color:rgba(27,24,21,.30); }
+
+/* 分组 */
+.groups{ margin-top:18px; flex:none; }
+.groups-head{ display:flex; align-items:baseline; justify-content:space-between; }
+.deck{ display:flex; align-items:baseline; gap:14px; }
+.deck button{
+  font:inherit; font-size:13px; letter-spacing:.05em; color:var(--ink-3);
+  background:none; border:0; cursor:pointer; padding:0 0 3px;
+  border-bottom:1px solid transparent; transition:color .18s, border-color .18s;
+}
+.deck button.is-on{ color:var(--ink); border-bottom-color:var(--ink); }
+.deck button .cnt{
+  font-family:var(--serif); font-size:12px; margin-left:5px; letter-spacing:0;
+}
+.groups-sum{ font-size:12px; letter-spacing:.04em; color:var(--ink-3); }
+
+.grid{
+  display:grid; grid-template-columns:repeat(var(--cols,9), minmax(0,1fr));
+  column-gap:4px; row-gap:11px; margin-top:20px;
+}
+.gcell{ display:flex; flex-direction:column; gap:3px; min-width:0; }
+.gcell .gl{
+  font-family:var(--serif); font-size:15px; line-height:1; letter-spacing:.02em;
+  color:var(--ink-3);
+}
+.gcell .gn{
+  font-size:12px; line-height:1; color:var(--ink-3);
+  font-variant-numeric:tabular-nums; letter-spacing:-.01em;
+}
+.gcell.lv1 .gl{ color:var(--ink-1); }
+.gcell.lv1 .gn{ color:var(--ink-2); }
+.gcell.lv2 .gl{ color:var(--ink); }
+.gcell.lv2 .gn{ color:var(--ink-2); }
+
+.spacer{ flex:1 1 auto; min-height:12px; }
+
+/* 两个次级入口 */
+.links{
+  flex:none; display:grid; grid-template-columns:1fr 1px 1fr;
+  align-items:center; height:56px;
+}
+.links .vline{ width:1px; height:26px; background:var(--rule); justify-self:center; }
+.link{
+  font:inherit; background:none; border:0; cursor:pointer;
+  display:flex; align-items:baseline; gap:9px; padding:6px 0;
+  border-radius:2px;
+}
+.link:first-child{ padding-left:0; }
+.link:last-child{ padding-left:22px; }
+.link .n{
+  font-family:var(--serif); font-size:24px; line-height:1; color:var(--ink);
+  font-variant-numeric:tabular-nums;
+}
+.link .t{ font-size:13px; letter-spacing:.08em; color:var(--ink-2); }
+.link:active .n{ opacity:.55; }
+
+/* 唯一的主行动 */
+.cta{
+  flex:none; height:56px; margin:6px 0 22px;
+  background:var(--ink); color:var(--paper-2);
+  border:0; border-radius:2px; cursor:pointer;
+  font:inherit; font-size:16px; letter-spacing:.22em; text-indent:.22em;
+  display:flex; align-items:center; justify-content:center;
+  transition:transform .16s ease, background .18s;
+}
+.cta:active{ transform:translateY(1px); background:#2B2621; }
+
+/* ============ 5. 背诵卡 ============ */
+.card-top{
+  margin-top:50px; height:20px; flex:none;
+  display:flex; align-items:baseline; justify-content:space-between;
+}
+.badge{ font-size:12px; letter-spacing:.2em; color:var(--ink-2); }
+.badge.now::before{
+  content:""; display:inline-block; width:5px; height:5px; border-radius:50%;
+  background:var(--seal); margin-right:8px; vertical-align:2px;
+}
+.count{ font-family:var(--serif); font-size:13px; color:var(--ink-3); font-variant-numeric:tabular-nums; }
+
+.ruler--slim{ height:20px; margin-top:11px; }
+.ruler--slim i{ height:11px; }
+.ruler--slim i.now{ height:20px; }
+
+.card-stage{
+  flex:1 1 auto; position:relative; margin-top:26px;
+  display:flex; align-items:stretch; justify-content:center;
+  perspective:1500px; perspective-origin:50% 42%;
+}
+
+/* 纸叠的两道边 —— 还剩下的那几张 */
+.deck-edge{
+  position:absolute; left:8px; right:8px; top:8px; bottom:-7px;
+  background:var(--paper-2); border:1px solid var(--hair); border-radius:2px;
+  box-shadow:0 1px 0 rgba(255,255,255,.6) inset;
+}
+.deck-edge.b2{ left:15px; right:15px; top:15px; bottom:-14px; background:#F1EBDE; }
+
+.card{
+  position:relative; width:100%; height:100%;
+  transform-style:preserve-3d; cursor:pointer;
+  transition:transform .62s cubic-bezier(.52,.04,.24,1);
+}
+.card.is-flipped{ transform:rotateY(180deg); }
+
+.face{
+  position:absolute; inset:0;
+  background:var(--sheet); border-radius:2px;
+  backface-visibility:hidden; -webkit-backface-visibility:hidden;
+  box-shadow:0 1px 2px rgba(27,24,21,.05), 0 22px 44px -26px rgba(27,24,21,.42);
+  display:flex; flex-direction:column;
+  overflow:hidden;
+}
+.face.back{ transform:rotateY(180deg); }
+
+/* 正面：只有一个词 */
+.front{ align-items:center; justify-content:center; }
+.word{
+  font-family:var(--serif); font-weight:400; color:var(--ink);
+  line-height:1.02; letter-spacing:-.015em; text-align:center;
+  max-width:300px;
+}
+.pron{ display:flex; align-items:center; gap:12px; margin-top:22px; height:32px; }
+.ipa{ font-family:var(--serif); font-size:15px; color:var(--ink-2); letter-spacing:.01em; }
+.say{
+  width:32px; height:32px; flex:none; border-radius:50%;
+  border:1px solid var(--rule); background:transparent; color:var(--ink-2);
+  font:inherit; font-size:12px; letter-spacing:0; cursor:pointer;
+  display:flex; align-items:center; justify-content:center;
+  transition:background .18s, color .18s, border-color .18s;
+}
+.say:active{ background:var(--ink); color:var(--sheet); border-color:var(--ink); }
+
+.flip-hint{
+  position:absolute; left:0; right:0; bottom:26px; text-align:center;
+  font-size:12px; letter-spacing:.18em; color:var(--ink-3);
+}
+
+/* 背面 */
+.back{ padding:30px 28px 26px; }
+.back-head{ display:flex; align-items:baseline; justify-content:space-between; gap:12px; }
+.back-w{
+  font-family:var(--serif); font-size:25px; line-height:1.1; color:var(--ink);
+  letter-spacing:-.01em;
+}
+.back-ipa{ font-family:var(--serif); font-size:13px; color:var(--ink-3); }
+
+.back-body{ margin-top:26px; }
+.pos{
+  display:inline-block; font-size:12px; letter-spacing:.08em;
+  color:var(--ink-3); font-family:var(--serif);
+}
+.meaning{
+  margin-top:9px; font-size:22px; line-height:1.55; color:var(--ink);
+  letter-spacing:.01em;
+}
+.back-hr{ height:1px; background:var(--rule-soft); margin:24px 0 22px; }
+.ex-en{
+  font-family:var(--serif); font-size:15.5px; line-height:1.72;
+  color:var(--ink-1); letter-spacing:.005em;
+}
+.ex-zh{ margin-top:12px; font-size:14px; line-height:1.75; color:var(--ink-2); }
+
+/* 三档自评 */
+.ratings{
+  flex:none; margin:20px 0 0; height:54px;
+  display:grid; grid-template-columns:repeat(3,1fr);
+  border:1px solid var(--rule); border-radius:2px;
+  opacity:0; transform:translateY(7px); pointer-events:none;
+  transition:opacity .34s ease .12s, transform .34s cubic-bezier(.2,.7,.3,1) .12s;
+}
+.ratings.on{ opacity:1; transform:none; pointer-events:auto; }
+.rate{
+  font:inherit; font-size:15px; letter-spacing:.14em; text-indent:.14em;
+  color:var(--ink-1); background:transparent; border:0; cursor:pointer;
+  border-right:1px solid var(--rule);
+  transition:background .16s, color .16s;
+}
+.rate:last-child{ border-right:0; }
+.rate:active{ background:var(--ink); color:var(--sheet); }
+
+/* ============ 6. 错题本 ============ */
+.wrong-head{ margin-top:50px; flex:none; }
+.wrong-title{ font-size:17px; letter-spacing:.16em; color:var(--ink); font-weight:400; }
+.wrong-sub{ margin-top:11px; display:flex; align-items:baseline; justify-content:space-between; }
+.wrong-sub .s1{ font-size:13px; color:var(--ink-2); letter-spacing:.02em; }
+.wrong-sub .s1 .n{ font-family:var(--serif); font-size:19px; color:var(--seal); }
+
+.wlist{ margin-top:22px; flex:1 1 auto; overflow:hidden; }
+.wrow{
+  position:relative; height:62px; display:flex; flex-direction:column; justify-content:center;
+  border-top:1px solid var(--rule-soft); padding:0 0 0 0; cursor:pointer;
+}
+.wlist .wrow:last-child{ border-bottom:1px solid var(--rule-soft); }
+.wrow .l1{ display:flex; align-items:baseline; gap:9px; }
+.wrow .w{
+  font-family:var(--serif); font-size:20px; line-height:1; color:var(--ink);
+  letter-spacing:-.01em;
+}
+.wrow .p{ font-size:12px; color:var(--ink-3); font-family:var(--serif); }
+.wrow .m{ margin-top:7px; font-size:13px; line-height:1; color:var(--ink-2); letter-spacing:.02em; }
+.wrow .times{
+  position:absolute; right:0; top:50%; transform:translateY(-50%);
+  font-size:12px; color:var(--ink-3); letter-spacing:.04em;
+}
+.wrow.new::before{
+  content:""; position:absolute; left:-14px; top:50%; transform:translateY(-50%);
+  width:2px; height:20px; background:var(--seal);
+}
+.wrow:active{ background:rgba(27,24,21,.025); }
+
+/* ============ 7. 底部 tab ============ */
+.tabbar{
+  position:relative; display:grid; grid-template-columns:repeat(3,1fr);
+  border-top:1px solid var(--rule); background:var(--paper);
+}
+.tab{
+  position:relative; font:inherit; font-size:13px; letter-spacing:.2em; text-indent:.2em;
+  color:var(--ink-3); background:none; border:0; cursor:pointer;
+  padding:20px 0 0; height:100%;
+  transition:color .18s;
+}
+.tab i{
+  position:absolute; top:-1px; left:50%; transform:translateX(-50%);
+  width:16px; height:2px; background:transparent;
+  transition:background .22s;
+}
+.tab.is-active{ color:var(--ink); }
+.tab.is-active i{ background:var(--ink); }
+
+/* 极窄/极矮时保证不裁切 */
+@media (max-width:389px){ .stage{ width:100vw; } }
+</style>
+</head>
+<body>
+
+<main class="stage" id="stage">
+  <div class="viewport">
+
+    <!-- ================= 首页 ================= -->
+    <section class="screen is-active" data-screen="home" id="screen-home">
+      <div class="topbar">
+        <span class="date" id="dateLine">8月27日 · 周四</span>
+        <div class="profile" id="profile">
+          <button class="is-on" data-profile="kid">孩子</button>
+          <span class="pline"></span>
+          <button data-profile="adult">我</button>
+        </div>
+      </div>
+
+      <div class="hero">
+        <div class="k">今日已背</div>
+        <div class="hero-num">
+          <span class="num" id="doneNum">12</span><span class="slash">/</span><span class="tot">20</span>
+        </div>
+        <div class="ruler" id="rulerHome" aria-hidden="true"></div>
+        <div class="hero-note" id="heroNote">还剩 8 个 · 大约 4 分钟</div>
+      </div>
+
+      <svg class="hand" width="342" height="3" viewBox="0 0 342 3" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M0 1.5C34 0.9 62 2.1 96 1.4C132 0.7 158 2.0 196 1.3C232 0.6 262 1.9 296 1.25C316 0.9 330 1.8 342 1.4"
+              fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round"/>
+      </svg>
+
+      <div class="groups">
+        <div class="groups-head">
+          <div class="deck" id="deck">
+            <button class="is-on" data-deck="words">考纲单词<span class="cnt">1785</span></button>
+            <button data-deck="phrases">考纲词组<span class="cnt">346</span></button>
+          </div>
+          <div class="groups-sum" id="groupsSum">已背 182 / 1785</div>
+        </div>
+        <div class="grid" id="grid"></div>
+      </div>
+
+      <div class="spacer"></div>
+
+      <div class="links">
+        <button class="link" data-go="card"><span class="n">6</span><span class="t">待复习</span></button>
+        <span class="vline"></span>
+        <button class="link" data-go="wrong"><span class="n">8</span><span class="t">错题本</span></button>
+      </div>
+
+      <button class="cta" data-go="card">继续背</button>
+    </section>
+
+    <!-- ================= 背诵卡 ================= -->
+    <section class="screen" data-screen="card" id="screen-card">
+      <div class="card-top">
+        <span class="badge now" id="cardBadge">复习</span>
+        <span class="count"><span id="posNum">13</span> / 20</span>
+      </div>
+      <div class="ruler ruler--slim" id="rulerCard" aria-hidden="true"></div>
+
+      <div class="card-stage">
+        <div class="deck-edge" aria-hidden="true"></div>
+        <div class="deck-edge b2" aria-hidden="true"></div>
+
+        <div class="card" id="card" role="button" tabindex="0" aria-label="翻转卡片">
+          <!-- 正面 -->
+          <div class="face front">
+            <div class="word" id="frontWord">ability</div>
+            <div class="pron">
+              <span class="ipa" id="frontIpa">/əˈbɪləti/</span>
+              <button class="say" id="sayBtn" aria-label="播放发音">音</button>
+            </div>
+            <div class="flip-hint">轻点卡片翻面</div>
+          </div>
+          <!-- 背面 -->
+          <div class="face back">
+            <div class="back-head">
+              <span class="back-w" id="backWord">ability</span>
+              <span class="back-ipa" id="backIpa">/əˈbɪləti/</span>
+            </div>
+            <div class="back-body">
+              <span class="pos" id="backPos">n.</span>
+              <div class="meaning" id="backMeaning">能力；才能</div>
+            </div>
+            <div class="back-hr"></div>
+            <div class="ex-en" id="backEn">Sue has the ability to succeed in business.</div>
+            <div class="ex-zh" id="backZh">苏有能力在商业上取得成功。</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="ratings" id="ratings">
+        <button class="rate" data-rate="1">记住了</button>
+        <button class="rate" data-rate="2">模糊</button>
+        <button class="rate" data-rate="3">忘了</button>
+      </div>
+    </section>
+
+    <!-- ================= 错题本 ================= -->
+    <section class="screen" data-screen="wrong" id="screen-wrong">
+      <div class="wrong-head">
+        <div class="wrong-title">错题本</div>
+        <div class="wrong-sub">
+          <span class="s1"><span class="n">8</span> 个词 · 最近一次 昨天 21:40</span>
+          <span class="k">按遗忘曲线重排</span>
+        </div>
+      </div>
+
+      <div class="wlist" id="wlist">
+        <div class="wrow new">
+          <div class="l1"><span class="w">above</span><span class="p">prep.</span></div>
+          <div class="m">在……上面</div>
+          <span class="times">忘 2 次</span>
+        </div>
+        <div class="wrow">
+          <div class="l1"><span class="w">accept</span><span class="p">v.</span></div>
+          <div class="m">接受</div>
+          <span class="times">忘 1 次</span>
+        </div>
+        <div class="wrow">
+          <div class="l1"><span class="w">across</span><span class="p">prep.</span></div>
+          <div class="m">横过，穿过</div>
+          <span class="times">忘 1 次</span>
+        </div>
+        <div class="wrow">
+          <div class="l1"><span class="w">activity</span><span class="p">n.</span></div>
+          <div class="m">活动</div>
+          <span class="times">忘 3 次</span>
+        </div>
+        <div class="wrow">
+          <div class="l1"><span class="w">act</span><span class="p">v.</span></div>
+          <div class="m">表演，扮演（角色）；行动</div>
+          <span class="times">忘 1 次</span>
+        </div>
+        <div class="wrow">
+          <div class="l1"><span class="w">add</span><span class="p">v.</span></div>
+          <div class="m">添加，增加</div>
+          <span class="times">忘 2 次</span>
+        </div>
+        <div class="wrow">
+          <div class="l1"><span class="w">afraid</span><span class="p">adj.</span></div>
+          <div class="m">害怕的；担心的</div>
+          <span class="times">忘 1 次</span>
+        </div>
+        <div class="wrow">
+          <div class="l1"><span class="w">afternoon</span><span class="p">n.</span></div>
+          <div class="m">下午</div>
+          <span class="times">忘 1 次</span>
+        </div>
+      </div>
+
+      <button class="cta" data-go="card">重背这 8 个词</button>
+    </section>
+
+  </div>
+
+  <nav class="tabbar">
+    <button class="tab is-active" data-go="home"><i></i>今日</button>
+    <button class="tab" data-go="card"><i></i>背词</button>
+    <button class="tab" data-go="wrong"><i></i>错题</button>
+  </nav>
+</main>
+
+<script>
+(function(){
+  'use strict';
+
+  /* ---------- 真实数据：25 个字母组（考纲无 X 组） ---------- */
+  var DECKS = {
+    words: {
+      cols: 9,
+      total: 1785,
+      done: 182,
+      groups: [
+        ['A',115],['B',114],['C',151],['D',91],['E',83],['F',110],['G',44],['H',80],['I',48],
+        ['J',19],['K',19],['L',68],['M',85],['N',45],['O',42],['P',143],['Q',10],['R',81],
+        ['S',205],['T',99],['U',27],['V',15],['W',83],['Y',6],['Z',2]
+      ],
+      progress: { A:108, B:74 }
+    },
+    phrases: {
+      cols: 10,
+      total: 346,
+      done: 21,
+      groups: [
+        ['A',33],['B',43],['C',15],['D',9],['E',3],['F',10],['G',32],['H',19],['I',27],['J',2],
+        ['K',8],['L',20],['M',14],['N',4],['O',17],['P',18],['R',4],['S',21],['T',36],['U',1],['W',10]
+      ],
+      progress: { A:18, B:3 }
+    }
+  };
+
+  var WORDS = [
+    { w:'ability', ipa:'/əˈbɪləti/', pos:'n.',   m:'能力；才能',
+      en:'Sue has the ability to succeed in business.', zh:'苏有能力在商业上取得成功。' },
+    { w:'able',    ipa:'/ˈeɪbəl/',  pos:'adj.', m:'能够；有能力的',
+      en:'Leave the reference books behind, or you won\u2019t be able to think yourself.',
+      zh:'把参考书抛在一边，否则你将无法独立思考。' },
+    { w:'about',   ipa:'/əˈbaʊt/',  pos:'adv. prep.', m:'大约；到处，四处；关于',
+      en:'It takes about half an hour to ride from this park to Shanghai Museum.',
+      zh:'从这个公园到上海博物馆大约需要半个小时的车程。' },
+    { w:'above',   ipa:'/əˈbʌv/',   pos:'prep.', m:'在……上面',
+      en:'There is a bridge above the river.', zh:'在这条河上有座桥。' },
+    { w:'accept',  ipa:'/æˈksept/', pos:'v.',    m:'接受',
+      en:'They accepted responsibility for the accident.', zh:'他们承担了这起事故的责任。' }
+  ];
+
+  var TOTAL = 20;          /* 今日目标 */
+  var done = 12;           /* 已背 */
+  var idx = 0;             /* 当前词 */
+
+  var $  = function(s, r){ return (r || document).querySelector(s); };
+  var $$ = function(s, r){ return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+
+  /* ---------- 日期 ---------- */
+  (function(){
+    var d = new Date();
+    var wd = '日一二三四五六'.charAt(d.getDay());
+    $('#dateLine').textContent = (d.getMonth()+1) + '月' + d.getDate() + '日 · 周' + wd;
+  })();
+
+  /* ---------- 刻度：今天 = 20 根墨线 ---------- */
+  function paintRuler(el, finished, total, current){
+    if(!el) return;
+    var html = '';
+    for(var i = 0; i < total; i++){
+      var cls = i < finished ? ' class="done"' : (i === current ? ' class="now"' : '');
+      html += '<i' + cls + '></i>';
+    }
+    el.innerHTML = html;
+  }
+
+  function syncProgress(){
+    if(done > TOTAL) done = TOTAL;
+    paintRuler($('#rulerHome'), done, TOTAL, done);
+    paintRuler($('#rulerCard'), done, TOTAL, done);
+    $('#doneNum').textContent = done;
+    $('#posNum').textContent = Math.min(done + 1, TOTAL);
+    var left = Math.max(TOTAL - done, 0);
+    var mins = Math.max(1, Math.round(left * 0.5));
+    $('#heroNote').textContent = left > 0
+      ? '还剩 ' + left + ' 个 · 大约 ' + mins + ' 分钟'
+      : '今天的 20 个已经背完了';
+  }
+
+  /* ---------- A–Z 分组 ---------- */
+  function renderGrid(key){
+    var deck = DECKS[key];
+    var grid = $('#grid');
+    grid.style.setProperty('--cols', deck.cols);
+    var html = '';
+    deck.groups.forEach(function(g){
+      var k = g[0], n = g[1];
+      var p = deck.progress[k] || 0;
+      var lv = p >= n * 0.85 ? 'lv2' : (p > 0 ? 'lv1' : '');
+      html += '<div class="gcell ' + lv + '"><span class="gl">' + k +
+              '</span><span class="gn">' + n + '</span></div>';
+    });
+    grid.innerHTML = html;
+    $('#groupsSum').textContent = '已背 ' + deck.done + ' / ' + deck.total;
+  }
+
+  /* ---------- tab 切换 ---------- */
+  var screens = {};
+  $$('.screen').forEach(function(s){ screens[s.dataset.screen] = s; });
+
+  function go(name){
+    Object.keys(screens).forEach(function(k){
+      screens[k].classList.toggle('is-active', k === name);
+    });
+    $$('.tab').forEach(function(t){
+      t.classList.toggle('is-active', t.dataset.go === name);
+    });
+  }
+
+  document.addEventListener('click', function(e){
+    var t = e.target.closest('[data-go]');
+    if(t){ go(t.dataset.go); }
+  });
+
+  /* ---------- 词卡翻面 ---------- */
+  var card = $('#card');
+
+  function renderWord(){
+    var d = WORDS[idx % WORDS.length];
+    var len = d.w.length;
+    var size = len <= 6 ? 78 : len <= 8 ? 68 : len <= 10 ? 56 : len <= 13 ? 44 : 36;
+    var fw = $('#frontWord');
+    fw.textContent = d.w;
+    fw.style.fontSize = size + 'px';
+    $('#frontIpa').textContent = d.ipa;
+    $('#backWord').textContent = d.w;
+    $('#backIpa').textContent = d.ipa;
+    $('#backPos').textContent = d.pos;
+    $('#backMeaning').textContent = d.m;
+    $('#backEn').textContent = d.en;
+    $('#backZh').textContent = d.zh;
+  }
+
+  function flip(on){
+    var flipped = (on === undefined) ? !card.classList.contains('is-flipped') : on;
+    card.classList.toggle('is-flipped', flipped);
+    $('#ratings').classList.toggle('on', flipped);
+    card.setAttribute('aria-pressed', flipped ? 'true' : 'false');
+  }
+
+  card.addEventListener('click', function(){ flip(); });
+  card.addEventListener('keydown', function(e){
+    if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); flip(); }
+  });
+
+  $('#sayBtn').addEventListener('click', function(e){
+    e.stopPropagation();
+    var b = e.currentTarget;
+    b.style.background = 'var(--ink)';
+    b.style.color = 'var(--sheet)';
+    b.style.borderColor = 'var(--ink)';
+    setTimeout(function(){
+      b.style.background = '';
+      b.style.color = '';
+      b.style.borderColor = '';
+    }, 320);
+  });
+
+  /* ---------- 三档自评 → 下一张 ---------- */
+  $$('.rate').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      if(!card.classList.contains('is-flipped')) return;
+      done += 1;
+      idx += 1;
+      flip(false);
+      setTimeout(function(){
+        renderWord();
+        syncProgress();
+      }, 180);
+    });
+  });
+
+  /* ---------- 档案 / 词库 ---------- */
+  $('#profile').addEventListener('click', function(e){
+    var b = e.target.closest('button');
+    if(!b) return;
+    $$('#profile button').forEach(function(x){ x.classList.toggle('is-on', x === b); });
+  });
+
+  $('#deck').addEventListener('click', function(e){
+    var b = e.target.closest('button');
+    if(!b) return;
+    $$('#deck button').forEach(function(x){ x.classList.toggle('is-on', x === b); });
+    renderGrid(b.dataset.deck);
+  });
+
+  /* ---------- 键盘：空格翻面，1/2/3 自评 ---------- */
+  document.addEventListener('keydown', function(e){
+    if(e.key === ' ' && document.activeElement !== card){
+      if(screens.card.classList.contains('is-active')){ e.preventDefault(); flip(); }
+    }
+    if(['1','2','3'].indexOf(e.key) > -1 && screens.card.classList.contains('is-active')){
+      var r = $$('.rate')[Number(e.key) - 1];
+      if(r) r.click();
+    }
+  });
+
+  /* ---------- init ---------- */
+  renderGrid('words');
+  renderWord();
+  syncProgress();
+  flip(false);
+
+
+  if(location.hash.indexOf('#probe')===0){
+    setTimeout(function(){
+      var q=location.hash.split('=')[1]; if(q&&q.indexOf('card-back')===0){go('card');flip(true);} else if(q&&['card','wrong','home'].indexOf(q)>-1){go(q);}
+      var r=function(el){var b=el.getBoundingClientRect();return [Math.round(b.left),Math.round(b.top),Math.round(b.width),Math.round(b.height)].join(',');};
+      var out={vw:innerWidth,vh:innerHeight,dpr:devicePixelRatio,sw:document.documentElement.scrollWidth,sh:document.documentElement.scrollHeight,
+        stage:r(document.querySelector('.stage')),
+        lastScreenBottom:r(document.querySelector('.screen.is-active > *:last-child')),
+        tabbar:r(document.querySelector('.tabbar')),
+        cta:r(document.querySelector('.screen.is-active .cta')),
+        hero:r(document.querySelector('.hero')),
+        grid:r(document.querySelector('#grid')),
+        links:r(document.querySelector('.links'))};
+      document.title='PROBE '+JSON.stringify(out);
+    },60);
+  }
+
+  /* 深链接：master.html#card / #card-back / #wrong（方便直接看某一屏） */
+  (function(){
+    var h = (location.hash || '').replace('#','');
+    if(h === 'card-back'){ go('card'); flip(true); }
+    else if(h === 'card' || h === 'wrong' || h === 'home'){ go(h); }
+  })();
+})();
+</script>
+</body>
+</html>

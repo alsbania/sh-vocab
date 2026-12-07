@@ -8,7 +8,7 @@
 | 1 | ability | /əˈbɪləˌtiː/ | n. | 能力；才能 | Sue has the ability to succeed in business. | 1 |
 | 60 | American | /əˈmerəkən/ | adj. n. | 美国的；美洲的 美国人 | The man speaks French with an American accent. | 11 |
 | 119 | bad | /ˈbæd/ | adj. | 坏的；有害的；不利的 | How bad he is！ | 20 |
-| 178 | block | /ˈblɑːk/ | n. v. | 一排房屋；街区（街道中间的区域）；大块 阻止 | He lives in that block. | 27 |
+| 178 | block | /ˈblɒk/ | n. v. | 一排房屋；街区（街道中间的区域）；大块 阻止 | He lives in that block. | 27 |
 | 237 | can | /ˈkæn/ | aux. n. | v.可能；能够；可以；会 （美)罐头；罐子 | My son likes reading stories. Now he can tell a story as wel | 35 |
 | 296 | city | /ˈsɪti/ | n. | 城市 | Miss Li has taught English in this school since she moved to | 42 |
 | 355 | correctly | /kəˈektli/ | adv. | 正确地 | The writer expresses himself correctly in English. | 50 |
@@ -22,7 +22,7 @@
 | 827 | inventor | /ˌɪnˈventə/ | n. | 发明家，创造者 | The machine is named after its inventor. | 110 |
 | 886 | law | /ˈlɔː/ | n. | 法律 | Courts are constituted by law. | 118 |
 | 945 | magic | /ˈmædʒɪk/ | n. | 魔术；魔法 | The magician is going to perform magic at the party. | 128 |
-| 1004 | monitor | /ˈmɑːnətə/ | n. | 班长；监视器 | How surprised we were to hear of our monitor's failure in th | 135 |
+| 1004 | monitor | /ˈmɒnətə/ | n. | 班长；监视器 | How surprised we were to hear of our monitor's failure in th | 135 |
 | 1063 | nothing | /ˈnʌθɪŋ/ | pron. | 没有东西；没有什么 | Students should learn to protect themselves. Nothing is more | 143 |
 | 1122 | palace | /ˈpæləs/ | n. | 宫，宫殿 | In ancient times, many palaces were built in Beijing, Xi'an  | 153 |
 | 1181 | player | /ˈpleɪə/ | n. | 运动员 | People crowded round the player with congratulations. | 159 |

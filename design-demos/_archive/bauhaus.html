@@ -1,0 +1,781 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FBF8F1">
+<title>SH·VOCAB 积木单词 · Bauhaus</title>
+<style>
+/* ===================================================================
+   BAUHAUS GEOMETRIC — 26 letters as blocks
+   palette: red / yellow / blue / ink / warm white, flat only
+   primitives only: circle, triangle, square. no gradients. no emoji.
+   =================================================================== */
+:root{
+  --paper:#FBF8F1;
+  --paper-2:#F1EBDD;
+  --card:#FFFCF4;
+  --ink:#111111;
+  --muted:#5F5A50;
+  --red:#E63946;
+  --yellow:#FFB703;
+  --blue:#0077B6;
+  --font:"Poppins","Manrope","Segoe UI",-apple-system,system-ui,"PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif;
+}
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  font-family:var(--font);
+  background:#E8E2D4;
+  color:var(--ink);
+  -webkit-font-smoothing:antialiased;
+  -moz-osx-font-smoothing:grayscale;
+  text-rendering:optimizeLegibility;
+}
+button{font-family:inherit;color:inherit}
+p,figure{margin:0}
+:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
+::selection{background:var(--yellow);color:var(--ink)}
+
+/* ---------- device frame ---------- */
+.stage{min-height:100dvh;display:grid;place-items:center;overflow:hidden}
+.phone{
+  position:relative;width:390px;height:844px;background:var(--paper);
+  display:flex;flex-direction:column;overflow:hidden;
+  box-shadow:0 0 0 1px var(--ink),0 26px 80px rgba(17,17,17,.24);
+}
+
+/* ---------- screen switching ---------- */
+.screens{position:relative;flex:1;min-height:0;overflow:hidden}
+.screen{
+  position:absolute;inset:0;display:flex;flex-direction:column;
+  padding:12px 20px 0;overflow:hidden;
+  opacity:0;visibility:hidden;pointer-events:none;
+}
+.screen.is-active{
+  opacity:1;visibility:visible;pointer-events:auto;
+  animation:rise .26s cubic-bezier(.2,.7,.2,1) both;
+}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+/* ---------- masthead ---------- */
+.masthead{display:flex;align-items:center;gap:10px;height:46px;flex:none}
+.mark{position:relative;width:36px;height:36px;flex:none}
+.m-sq{position:absolute;left:0;top:0;width:17px;height:17px;background:var(--red)}
+.m-ci{position:absolute;left:0;bottom:0;width:17px;height:17px;border-radius:50%;background:var(--blue)}
+.m-tr{position:absolute;right:0;top:0;width:17px;height:36px;background:var(--yellow);clip-path:polygon(50% 0,100% 100%,0 100%)}
+.brand{min-width:0}
+.brand-name{font-size:15px;font-weight:800;letter-spacing:.15em;line-height:1.1}
+.brand-sub{font-size:12px;color:var(--muted);letter-spacing:.04em;line-height:1.2;margin-top:3px}
+.profiles{margin-left:auto;display:flex;border:1.5px solid var(--ink)}
+.prof{background:transparent;border:0;height:28px;padding:0 10px;font-size:12px;font-weight:700;letter-spacing:.04em;cursor:pointer}
+.prof + .prof{border-left:1.5px solid var(--ink)}
+.prof.is-on{background:var(--ink);color:var(--paper)}
+
+/* ---------- home : today ---------- */
+.hero{margin-top:14px;flex:none}
+.hero-top{display:flex;align-items:baseline;justify-content:space-between}
+.eyebrow{font-size:12px;font-weight:700;letter-spacing:.18em;color:var(--muted)}
+.hero-note{font-size:12px;color:var(--muted)}
+.hero-num{display:flex;align-items:flex-end;gap:8px;margin-top:3px;line-height:1}
+.hero-num b{font-size:66px;font-weight:800;letter-spacing:-.045em;line-height:.92;font-variant-numeric:tabular-nums}
+.hero-num span{font-size:20px;font-weight:700;color:var(--muted);padding-bottom:8px;letter-spacing:-.01em}
+.dots{display:flex;justify-content:space-between;margin-top:12px;height:11px}
+.dot{width:11px;height:11px;border-radius:50%;border:1.5px solid var(--ink);background:transparent}
+.dot.done{background:var(--ink);border-color:var(--ink)}
+.dot.now{background:var(--yellow);border-color:var(--ink)}
+.hero-cap{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:14px;color:var(--muted);line-height:1.3}
+.hero-cap::before{content:"";width:8px;height:8px;background:var(--yellow);flex:none}
+
+/* ---------- home : two destinations ---------- */
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px;height:86px;flex:none}
+.tile{
+  border:2px solid var(--ink);background:var(--paper);padding:11px 12px;
+  display:flex;flex-direction:column;justify-content:space-between;
+  text-align:left;cursor:pointer;transition:transform .12s ease;
+}
+.tile:active{transform:translateY(1px)}
+.tile-due{background:var(--blue);color:#fff}
+.tile-label{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;letter-spacing:.06em}
+.tile-due .tile-label i{width:8px;height:8px;border-radius:50%;background:#fff;display:block}
+.tile-wrong .tile-label i{width:8px;height:8px;background:var(--red);display:block}
+.tile-num{font-size:32px;font-weight:800;line-height:1;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.tile-num small{font-size:12px;font-weight:700;letter-spacing:0;margin-left:3px}
+
+/* ---------- home : wordbook switch ---------- */
+.librow{display:flex;align-items:center;margin-top:18px;height:32px;flex:none}
+.seg{margin-left:auto;display:flex;border:1.5px solid var(--ink);height:32px}
+.seg-btn{
+  background:transparent;border:0;padding:0 11px;height:100%;
+  display:flex;align-items:center;gap:6px;cursor:pointer;
+  font-size:12px;font-weight:700;letter-spacing:.02em;
+}
+.seg-btn b{font-weight:700;font-variant-numeric:tabular-nums}
+.seg-btn + .seg-btn{border-left:1.5px solid var(--ink)}
+.seg-btn.is-on{background:var(--ink);color:var(--paper)}
+
+/* ---------- home : A-Z brick wall ---------- */
+.azhead{display:flex;align-items:baseline;justify-content:space-between;margin-top:18px;flex:none}
+.aznote{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.azgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;margin-top:9px;flex:none}
+.brick{
+  height:40px;border:1.5px solid var(--ink);background:transparent;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 7px;gap:3px;transition:background .2s ease,border-color .2s ease;
+}
+.brick-l{font-size:16px;font-weight:800;line-height:1;letter-spacing:.01em}
+.brick-n{font-size:12px;line-height:1;color:var(--muted);font-variant-numeric:tabular-nums}
+.brick.is-done{background:var(--ink);border-color:var(--ink)}
+.brick.is-done .brick-l{color:var(--paper)}
+.brick.is-done .brick-n{color:#E7E0D1}
+.brick.is-now{background:var(--yellow);border-color:var(--ink)}
+.brick.is-now .brick-n{color:var(--ink)}
+.azgrid.is-phrase .brick{background:transparent;border-color:var(--ink);justify-content:center}
+.azgrid.is-phrase .brick-l{color:var(--ink)}
+.azgrid.is-phrase .brick-n{display:none}
+.azfoot{display:flex;align-items:center;justify-content:space-between;margin-top:9px;flex:none}
+.legend{display:flex;align-items:center;gap:14px;font-size:12px;color:var(--muted)}
+.legend span{display:flex;align-items:center;gap:5px}
+.legend i{width:8px;height:8px;display:block}
+.legend i.done{background:var(--ink)}
+.legend i.now{background:var(--yellow)}
+.legend i.todo{border:1.5px solid var(--ink)}
+
+/* ---------- primary action ---------- */
+.cta{
+  display:flex;align-items:center;gap:14px;width:100%;height:64px;
+  background:var(--blue);border:0;color:#fff;padding:0 18px;
+  text-align:left;cursor:pointer;flex:none;transition:transform .12s ease;
+}
+.cta:active{transform:translateY(1px)}
+.cta-txt{display:flex;flex-direction:column;gap:4px;min-width:0}
+.cta-main{font-size:19px;font-weight:800;letter-spacing:.02em;line-height:1}
+.cta-sub{font-size:12px;line-height:1;color:#fff}
+.cta-tri{margin-left:auto;flex:none;width:0;height:0;border-left:11px solid #fff;border-top:7px solid transparent;border-bottom:7px solid transparent}
+.cta-wrap{margin-top:auto;padding-top:14px;padding-bottom:14px;flex:none}
+
+/* ---------- tab bar ---------- */
+.tabbar{
+  flex:none;height:68px;display:grid;grid-template-columns:repeat(3,1fr);
+  background:var(--paper);border-top:2px solid var(--ink);
+}
+.tab{
+  position:relative;background:transparent;border:0;cursor:pointer;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
+  font-size:12px;font-weight:700;letter-spacing:.1em;color:var(--muted);
+}
+.tab.is-on{color:var(--ink)}
+.tab.is-on::before{content:"";position:absolute;top:-2px;left:50%;transform:translateX(-50%);width:42px;height:4px;background:var(--blue)}
+.ico{position:relative;display:block;width:18px;height:16px;color:currentColor}
+.ico i{position:absolute;display:block}
+/* home : square + circle + triangle */
+.ico-home i:nth-child(1){left:0;bottom:0;width:8px;height:8px;background:currentColor}
+.ico-home i:nth-child(2){left:9px;bottom:0;width:8px;height:8px;border-radius:50%;background:currentColor}
+.ico-home i:nth-child(3){right:0;bottom:0;width:8px;height:8px;background:currentColor;clip-path:polygon(50% 0,100% 100%,0 100%)}
+/* card : two stacked rectangles */
+.ico-card i:nth-child(1){left:0;top:0;width:13px;height:15px;border:2px solid currentColor;border-right:0;border-bottom:0}
+.ico-card i:nth-child(2){left:5px;top:2px;width:13px;height:14px;border:2px solid currentColor;background:var(--paper)}
+/* wrong : triangle */
+.ico-wrong i:nth-child(1){left:0;top:1px;width:16px;height:14px;background:currentColor;clip-path:polygon(50% 0,100% 100%,0 100%)}
+
+/* ===================================================================
+   CARD SCREEN
+   =================================================================== */
+.cardtop{display:flex;align-items:center;gap:10px;height:42px;flex:none}
+.backbtn{width:32px;height:32px;flex:none;border:2px solid var(--ink);background:transparent;display:grid;place-items:center;cursor:pointer;padding:0}
+.backbtn i{width:9px;height:9px;border-left:2px solid var(--ink);border-bottom:2px solid var(--ink);transform:rotate(45deg);margin-left:3px}
+.chip{background:var(--blue);color:#fff;font-size:12px;font-weight:700;letter-spacing:.12em;padding:4px 8px;flex:none}
+.cardtop-note{font-size:12px;color:var(--muted)}
+.cardtop-count{margin-left:auto;font-size:12px;font-weight:700;font-variant-numeric:tabular-nums}
+.segbar{display:flex;gap:3px;height:5px;margin-top:10px;flex:none}
+.segbar i{flex:1;border:1.5px solid var(--ink);background:transparent;display:block}
+.segbar i.done{background:var(--ink);border-color:var(--ink)}
+.segbar i.now{background:var(--blue);border-color:var(--blue)}
+
+.cardwrap{flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
+.deck{position:relative;width:100%;height:520px;perspective:1600px;transition:transform .18s ease,opacity .18s ease}
+.deck.advancing{transform:translateX(-26px);opacity:0}
+.edge{position:absolute;left:50%;transform:translateX(-50%);border:2px solid var(--ink);border-bottom:0}
+.edge-1{top:0;width:56%;height:22px;background:var(--red);z-index:0}
+.edge-2{top:13px;width:78%;height:17px;background:var(--yellow);z-index:1}
+.card{
+  position:absolute;left:0;right:0;top:30px;bottom:0;z-index:2;
+  transform-style:preserve-3d;cursor:pointer;
+  transition:transform .62s cubic-bezier(.2,.78,.24,1);
+  outline-offset:6px;
+}
+.card.is-flipped{transform:rotateY(180deg)}
+.face{
+  position:absolute;inset:0;border:2px solid var(--ink);background:var(--card);
+  backface-visibility:hidden;-webkit-backface-visibility:hidden;overflow:hidden;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:26px 24px;
+}
+.face-front{gap:0}
+.face-back{transform:rotateY(180deg);align-items:stretch;justify-content:center;padding:26px 24px 42px}
+.fword{font-size:50px;font-weight:800;letter-spacing:-.035em;line-height:1.02;text-align:center;word-break:break-word}
+.fphon{margin-top:12px;font-size:16px;color:var(--muted);letter-spacing:.03em;text-align:center}
+.sayrow{margin-top:26px}
+.say{
+  display:flex;align-items:center;gap:10px;height:40px;padding:0 16px;
+  border:2px solid var(--ink);background:transparent;cursor:pointer;
+  font-size:14px;font-weight:700;letter-spacing:.04em;
+}
+.say .tri{width:0;height:0;border-left:9px solid var(--ink);border-top:6px solid transparent;border-bottom:6px solid transparent;display:block}
+.say.is-speaking{background:var(--yellow)}
+.cardhint{position:absolute;left:0;right:0;bottom:18px;text-align:center;font-size:12px;letter-spacing:.1em;color:var(--muted)}
+.backhead{display:flex;align-items:baseline;gap:9px;flex:none}
+.backword{font-size:29px;font-weight:800;letter-spacing:-.03em;line-height:1.1}
+.backphon{font-size:14px;color:var(--muted);letter-spacing:.02em}
+.rule{height:2px;background:var(--ink);margin:14px 0 16px;flex:none}
+.posrow{display:flex;align-items:baseline;gap:10px;flex:none}
+.pos{font-size:12px;font-weight:700;border:1.5px solid var(--ink);padding:2px 6px;letter-spacing:.02em;white-space:nowrap}
+.mean{font-size:26px;font-weight:800;line-height:1.28;letter-spacing:-.01em}
+.eg{display:flex;margin-top:18px;background:var(--paper-2);flex:none}
+.egbar{width:6px;background:var(--blue);flex:none}
+.egbody{padding:13px 14px}
+.egen{font-size:15px;line-height:1.55;font-weight:500}
+.egcn{font-size:14px;line-height:1.55;color:var(--muted);margin-top:9px}
+
+/* rating zone */
+.actionzone{position:relative;height:58px;margin-top:10px;flex:none}
+.ratebar{position:absolute;inset:0;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;opacity:0;visibility:hidden;transition:opacity .22s ease}
+.is-flipped .ratebar{opacity:1;visibility:visible}
+.rate{
+  border:0;display:flex;flex-direction:column;justify-content:center;gap:4px;
+  padding:0 12px;cursor:pointer;text-align:left;transition:transform .1s ease;
+}
+.rate:active{transform:translateY(1px)}
+.rate-top{display:flex;align-items:center;gap:7px;font-size:15px;font-weight:800;line-height:1;letter-spacing:.02em}
+.rate small{font-size:12px;line-height:1;letter-spacing:.02em}
+.rate-good{background:var(--blue);color:#fff}
+.rate-good .s{width:10px;height:10px;border-radius:50%;background:#fff;display:block}
+.rate-fuzzy{background:var(--yellow);color:var(--ink)}
+.rate-fuzzy .s{width:11px;height:10px;background:var(--ink);display:block;clip-path:polygon(50% 0,100% 100%,0 100%)}
+.rate-bad{background:var(--red);color:var(--ink)}
+.rate-bad .s{width:10px;height:10px;background:var(--ink);display:block}
+.prehint{
+  position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  font-size:14px;color:var(--muted);letter-spacing:.04em;
+  transition:opacity .18s ease;
+}
+.is-flipped .prehint{opacity:0;visibility:hidden}
+
+/* ===================================================================
+   WRONG BOOK
+   =================================================================== */
+.wtop{display:flex;align-items:center;justify-content:space-between;height:36px;flex:none}
+.wtitle{font-size:20px;font-weight:800;letter-spacing:.04em;margin:0}
+.wcount{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:var(--muted);font-variant-numeric:tabular-nums}
+.wcount i{width:8px;height:8px;background:var(--red);display:block}
+.band{display:flex;gap:10px;margin-top:10px;background:var(--ink);color:var(--paper);padding:13px 15px;flex:none}
+.band i{width:8px;height:8px;background:var(--red);flex:none;margin-top:6px}
+.band p{font-size:14px;line-height:1.5}
+.wlist{list-style:none;margin:16px 0 0;padding:0;border-top:2px solid var(--ink);flex:none}
+.wrow{display:flex;align-items:center;gap:10px;height:100px;border-bottom:1.5px solid var(--ink);padding:0 1px}
+.wmain{flex:1;min-width:0}
+.whead{display:flex;align-items:baseline;gap:8px}
+.whead b{font-size:21px;font-weight:800;letter-spacing:-.02em;line-height:1.1}
+.whead em{font-style:normal;font-size:14px;color:var(--muted);letter-spacing:.01em;white-space:nowrap}
+.wtimes{margin-left:auto;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.wcn{font-size:14px;color:var(--ink);margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wslot{display:flex;align-items:center;gap:5px;margin-top:8px;font-size:12px;color:var(--muted)}
+.wslot i{width:8px;height:8px;border:1.5px solid var(--ink);display:block}
+.wslot i.on{background:var(--ink)}
+.wslot span{margin-left:3px}
+.wbtn{
+  flex:none;width:56px;height:34px;border:2px solid var(--ink);background:transparent;
+  font-size:14px;font-weight:700;cursor:pointer;letter-spacing:.04em;
+}
+.wbtn:active{background:var(--yellow)}
+.wfoot{margin-top:auto;flex:none;padding-bottom:14px}
+.wafter{font-size:14px;line-height:1.5;color:var(--muted);padding-top:14px;border-top:2px solid var(--ink);margin-bottom:14px}
+
+/* ---------- small screens: stay inside the viewport ---------- */
+@media (max-height:880px) and (max-width:460px){
+  body{background:var(--paper)}
+  .stage{min-height:100dvh}
+  .phone{width:100vw;height:100dvh;box-shadow:none}
+}
+@media (max-height:780px){
+  .deck{height:440px}
+  .fword{font-size:46px}
+  .azgrid{gap:6px}
+  .brick{height:37px}
+  .hero-num b{font-size:58px}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+}
+</style>
+</head>
+<body>
+<div class="stage">
+  <main class="phone" id="app">
+
+    <div class="screens">
+
+      <!-- ============ 1 · HOME ============ -->
+      <section class="screen is-active" data-screen="home" aria-label="首页">
+
+        <header class="masthead">
+          <div class="mark" aria-hidden="true">
+            <span class="m-sq"></span><span class="m-ci"></span><span class="m-tr"></span>
+          </div>
+          <div class="brand">
+            <div class="brand-name">SH·VOCAB</div>
+            <div class="brand-sub">上海中考词汇 · 1785</div>
+          </div>
+          <div class="profiles" role="group" aria-label="当前档案">
+            <button class="prof is-on" data-prof="me" aria-pressed="true">我</button>
+            <button class="prof" data-prof="kid" aria-pressed="false">孩子</button>
+          </div>
+        </header>
+
+        <section class="hero" aria-label="今日进度">
+          <div class="hero-top">
+            <span class="eyebrow">今日进度</span>
+            <span class="hero-note">目标 20 词</span>
+          </div>
+          <div class="hero-num"><b id="doneNum">8</b><span>/20</span></div>
+          <div class="dots" id="todayDots" aria-hidden="true"></div>
+          <p class="hero-cap">还剩 12 个 · 继续第 9 个</p>
+        </section>
+
+        <div class="tiles">
+          <button class="tile tile-due" data-go="card">
+            <span class="tile-label"><i></i>待复习</span>
+            <span class="tile-num">9<small>张</small></span>
+          </button>
+          <button class="tile tile-wrong" data-go="wrong">
+            <span class="tile-label"><i></i>错题本</span>
+            <span class="tile-num">3<small>词</small></span>
+          </button>
+        </div>
+
+        <div class="librow">
+          <span class="eyebrow">词库</span>
+          <div class="seg" role="group" aria-label="切换词库">
+            <button class="seg-btn is-on" data-lib="word" aria-pressed="true">考纲单词<b>1785</b></button>
+            <button class="seg-btn" data-lib="phrase" aria-pressed="false">考纲词组<b>346</b></button>
+          </div>
+        </div>
+
+        <div class="azhead">
+          <span class="eyebrow">A–Z 分组</span>
+          <span class="aznote" id="azNote">25 组 · 1785 词</span>
+        </div>
+        <div class="azgrid" id="azGrid"></div>
+        <div class="azfoot">
+          <div class="legend" aria-label="图例">
+            <span><i class="done"></i>已背完</span>
+            <span><i class="now"></i>进行中</span>
+            <span><i class="todo"></i>未开始</span>
+          </div>
+          <span class="aznote" id="azFootNote">已背完 2 组</span>
+        </div>
+
+        <div class="cta-wrap">
+          <button class="cta" data-go="card">
+            <span class="cta-txt">
+              <span class="cta-main">继续背</span>
+              <span class="cta-sub">先复习 9 张 · 从 ability 开始</span>
+            </span>
+            <span class="cta-tri" aria-hidden="true"></span>
+          </button>
+        </div>
+
+      </section>
+
+      <!-- ============ 2 · CARD ============ -->
+      <section class="screen" data-screen="card" aria-label="背诵卡">
+
+        <div class="cardtop">
+          <button class="backbtn" id="backHome" aria-label="返回首页"><i></i></button>
+          <span class="chip">复习</span>
+          <span class="cardtop-note" id="cardGroup">A 组</span>
+          <span class="cardtop-count" id="cardCount">1 / 9</span>
+        </div>
+        <div class="segbar" id="segbar" aria-hidden="true"></div>
+
+        <div class="cardwrap">
+          <div class="deck" id="deck">
+            <span class="edge edge-1" aria-hidden="true"></span>
+            <span class="edge edge-2" aria-hidden="true"></span>
+            <div class="card" id="card" role="button" tabindex="0" aria-pressed="false" aria-label="点按翻面查看释义">
+              <div class="face face-front">
+                <div class="fword" id="fWord">ability</div>
+                <div class="fphon" id="fPhon">/əˈbɪləti/</div>
+                <div class="sayrow">
+                  <button class="say" id="sayBtn" type="button">
+                    <span class="tri" aria-hidden="true"></span><span>发音</span>
+                  </button>
+                </div>
+                <div class="cardhint">轻点卡片 · 翻面看释义</div>
+              </div>
+              <div class="face face-back">
+                <div class="backhead">
+                  <span class="backword" id="bWord">ability</span>
+                  <span class="backphon" id="bPhon">/əˈbɪləti/</span>
+                </div>
+                <div class="rule"></div>
+                <div class="posrow">
+                  <span class="pos" id="bPos">n.</span>
+                  <span class="mean" id="bMean">能力；才能</span>
+                </div>
+                <figure class="eg">
+                  <span class="egbar" aria-hidden="true"></span>
+                  <div class="egbody">
+                    <p class="egen" id="bEn">Sue has the ability to succeed in business.</p>
+                    <p class="egcn" id="bCn">苏有能力在商业上取得成功。</p>
+                  </div>
+                </figure>
+                <div class="cardhint">轻点回到正面</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="actionzone">
+          <div class="ratebar" role="group" aria-label="自评">
+            <button class="rate rate-good" data-rate="good">
+              <span class="rate-top"><i class="s"></i>记住了</span>
+              <small>明天见</small>
+            </button>
+            <button class="rate rate-fuzzy" data-rate="fuzzy">
+              <span class="rate-top"><i class="s"></i>模糊</span>
+              <small>3 天后</small>
+            </button>
+            <button class="rate rate-bad" data-rate="bad">
+              <span class="rate-top"><i class="s"></i>忘了</span>
+              <small>10 分钟后</small>
+            </button>
+          </div>
+          <p class="prehint">先在心里回忆，再翻面自评</p>
+        </div>
+
+      </section>
+
+      <!-- ============ 3 · WRONG BOOK ============ -->
+      <section class="screen" data-screen="wrong" aria-label="错题本">
+
+        <div class="wtop">
+          <h1 class="wtitle">错题本</h1>
+          <span class="wcount"><i></i>3 词待重背</span>
+        </div>
+
+        <div class="band">
+          <i aria-hidden="true"></i>
+          <p>答「忘了」的词会进这里。重背时连续答对两次，才会移出。</p>
+        </div>
+
+        <ul class="wlist">
+          <li class="wrow">
+            <div class="wmain">
+              <div class="whead"><b>ability</b><em>/əˈbɪləti/</em><span class="wtimes">错 2 次</span></div>
+              <div class="wcn">能力；才能</div>
+              <div class="wslot"><i class="on"></i><i></i><span>连对 1 / 2</span></div>
+            </div>
+            <button class="wbtn" data-redo="0">重背</button>
+          </li>
+          <li class="wrow">
+            <div class="wmain">
+              <div class="whead"><b>about</b><em>/əˈbaʊt/</em><span class="wtimes">错 1 次</span></div>
+              <div class="wcn">大约；到处，四处；关于</div>
+              <div class="wslot"><i></i><i></i><span>连对 0 / 2</span></div>
+            </div>
+            <button class="wbtn" data-redo="2">重背</button>
+          </li>
+          <li class="wrow">
+            <div class="wmain">
+              <div class="whead"><b>able</b><em>/ˈeɪbəl/</em><span class="wtimes">错 1 次</span></div>
+              <div class="wcn">能够；有能力的</div>
+              <div class="wslot"><i></i><i></i><span>连对 0 / 2</span></div>
+            </div>
+            <button class="wbtn" data-redo="1">重背</button>
+          </li>
+        </ul>
+
+        <div class="wfoot">
+          <p class="wafter">重背的词，按 1 / 2 / 4 / 7 / 15 天的间隔再考一次。</p>
+          <button class="cta" id="redoAll">
+            <span class="cta-txt">
+              <span class="cta-main">重背这 3 个词</span>
+              <span class="cta-sub">从 ability 开始 · 约 2 分钟</span>
+            </span>
+            <span class="cta-tri" aria-hidden="true"></span>
+          </button>
+        </div>
+
+      </section>
+
+    </div>
+
+    <nav class="tabbar" aria-label="主导航">
+      <button class="tab is-on" data-go="home" aria-current="page">
+        <span class="ico ico-home" aria-hidden="true"><i></i><i></i><i></i></span><span>首页</span>
+      </button>
+      <button class="tab" data-go="card">
+        <span class="ico ico-card" aria-hidden="true"><i></i><i></i></span><span>背诵</span>
+      </button>
+      <button class="tab" data-go="wrong">
+        <span class="ico ico-wrong" aria-hidden="true"><i></i></span><span>错题</span>
+      </button>
+    </nav>
+
+  </main>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ---------- real vocabulary from the spec ---------- */
+  var WORDS = [
+    {
+      w: 'ability', ph: '/əˈbɪləti/', pos: 'n.', group: 'A',
+      cn: '能力；才能',
+      en: 'Sue has the ability to succeed in business.',
+      cn2: '苏有能力在商业上取得成功。'
+    },
+    {
+      w: 'able', ph: '/ˈeɪbəl/', pos: 'adj.', group: 'A',
+      cn: '能够；有能力的',
+      en: 'Leave the reference books behind, or you won\'t be able to think yourself.',
+      cn2: '把参考书抛在一边，否则你将无法独立思考。'
+    },
+    {
+      w: 'about', ph: '/əˈbaʊt/', pos: 'adv. prep.', group: 'A',
+      cn: '大约；到处，四处；关于',
+      en: 'It takes about half an hour to ride from this park to Shanghai Museum.',
+      cn2: '从这个公园到上海博物馆大约需要半个小时的车程。'
+    }
+  ];
+
+  /* ---------- real A-Z group counts (1785 total, no X words) ---------- */
+  var GROUPS = [
+    ['A', 115], ['B', 114], ['C', 151], ['D', 91], ['E', 83],
+    ['F', 110], ['G', 44], ['H', 80], ['I', 48], ['J', 19],
+    ['K', 19], ['L', 68], ['M', 85], ['N', 45], ['O', 42],
+    ['P', 143], ['Q', 10], ['R', 81], ['S', 205], ['T', 99],
+    ['U', 27], ['V', 15], ['W', 83], ['Y', 6], ['Z', 2]
+  ];
+  var DONE = ['A', 'B'];   /* 已背完 */
+  var NOW = 'C';           /* 进行中 */
+
+  var state = {
+    tab: 'home',
+    idx: 0,
+    flipped: false,
+    reviewDone: 0,
+    reviewTotal: 9,
+    wrong: 3,
+    lib: 'word'
+  };
+
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+
+  var app = $('#app');
+  var card = $('#card');
+  var cardScreen = $('.screen[data-screen="card"]');
+  var deck = $('#deck');
+
+  /* ---------- A-Z bricks ---------- */
+  function buildBricks() {
+    var host = $('#azGrid');
+    var html = '';
+    for (var i = 0; i < GROUPS.length; i++) {
+      var g = GROUPS[i], cls = 'brick';
+      if (DONE.indexOf(g[0]) > -1) cls += ' is-done';
+      if (g[0] === NOW) cls += ' is-now';
+      html += '<div class="' + cls + '" data-g="' + g[0] + '">' +
+              '<span class="brick-l">' + g[0] + '</span>' +
+              '<span class="brick-n">' + g[1] + '</span></div>';
+    }
+    host.innerHTML = html;
+  }
+
+  /* ---------- today dots ---------- */
+  function buildDots(done, total) {
+    var host = $('#todayDots'), html = '';
+    for (var i = 0; i < total; i++) {
+      var cls = 'dot';
+      if (i < done) cls += ' done';
+      else if (i === done) cls += ' now';
+      html += '<span class="' + cls + '"></span>';
+    }
+    host.innerHTML = html;
+  }
+
+  /* ---------- tab switching ---------- */
+  function go(tab) {
+    state.tab = tab;
+    $$('.screen').forEach(function (s) {
+      s.classList.toggle('is-active', s.dataset.screen === tab);
+    });
+    $$('.tab').forEach(function (t) {
+      var on = t.dataset.go === tab;
+      t.classList.toggle('is-on', on);
+      if (on) t.setAttribute('aria-current', 'page');
+      else t.removeAttribute('aria-current');
+    });
+    if (tab === 'card' && state.flipped) {
+      /* keep the card face state when re-entering */
+    }
+  }
+
+  /* ---------- card ---------- */
+  function renderSegbar() {
+    var html = '';
+    for (var i = 0; i < state.reviewTotal; i++) {
+      var cls = '';
+      if (i < state.reviewDone) cls = 'done';
+      else if (i === state.reviewDone) cls = 'now';
+      html += '<i class="' + cls + '"></i>';
+    }
+    $('#segbar').innerHTML = html;
+    var pos = Math.min(state.reviewDone + 1, state.reviewTotal);
+    $('#cardCount').textContent = pos + ' / ' + state.reviewTotal;
+  }
+
+  function renderCard() {
+    var d = WORDS[state.idx];
+    $('#fWord').textContent = d.w;
+    $('#fPhon').textContent = d.ph;
+    $('#bWord').textContent = d.w;
+    $('#bPhon').textContent = d.ph;
+    $('#bPos').textContent = d.pos;
+    $('#bMean').textContent = d.cn;
+    $('#bEn').textContent = d.en;
+    $('#bCn').textContent = d.cn2;
+    $('#cardGroup').textContent = d.group + ' 组';
+    renderSegbar();
+  }
+
+  function setFlip(v) {
+    state.flipped = v;
+    card.classList.toggle('is-flipped', v);
+    cardScreen.classList.toggle('is-flipped', v);
+    card.setAttribute('aria-pressed', v ? 'true' : 'false');
+  }
+
+  function advance() {
+    deck.classList.add('advancing');
+    window.setTimeout(function () {
+      state.idx = (state.idx + 1) % WORDS.length;
+      if (state.reviewDone >= state.reviewTotal) state.reviewDone = 0;
+      setFlip(false);
+      renderCard();
+      deck.classList.remove('advancing');
+      card.focus({ preventScroll: true });
+    }, 190);
+  }
+
+  function speak(text) {
+    try {
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+        var u = new SpeechSynthesisUtterance(text);
+        u.lang = 'en-US';
+        u.rate = 0.88;
+        window.speechSynthesis.speak(u);
+      }
+    } catch (e) { /* silent: offline */ }
+  }
+
+  /* ---------- wire up ---------- */
+  $$('[data-go]').forEach(function (el) {
+    el.addEventListener('click', function () { go(el.dataset.go); });
+  });
+
+  $$('.prof').forEach(function (b) {
+    b.addEventListener('click', function () {
+      $$('.prof').forEach(function (x) {
+        x.classList.remove('is-on');
+        x.setAttribute('aria-pressed', 'false');
+      });
+      b.classList.add('is-on');
+      b.setAttribute('aria-pressed', 'true');
+    });
+  });
+
+  $$('.seg-btn').forEach(function (b) {
+    b.addEventListener('click', function () {
+      $$('.seg-btn').forEach(function (x) {
+        x.classList.remove('is-on');
+        x.setAttribute('aria-pressed', 'false');
+      });
+      b.classList.add('is-on');
+      b.setAttribute('aria-pressed', 'true');
+      state.lib = b.dataset.lib;
+      var phrase = state.lib === 'phrase';
+      $('#azGrid').classList.toggle('is-phrase', phrase);
+      $('#azNote').textContent = phrase ? '25 组 · 346 词' : '25 组 · 1785 词';
+      $('#azFootNote').textContent = phrase ? '词组库 · 未开始' : '已背完 2 组';
+    });
+  });
+
+  card.addEventListener('click', function () { setFlip(!state.flipped); });
+  card.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      setFlip(!state.flipped);
+    }
+  });
+
+  $('#sayBtn').addEventListener('click', function (e) {
+    e.stopPropagation();
+    speak(WORDS[state.idx].w);
+    var b = e.currentTarget;
+    b.classList.add('is-speaking');
+    window.setTimeout(function () { b.classList.remove('is-speaking'); }, 420);
+  });
+
+  $$('.rate').forEach(function (b) {
+    b.addEventListener('click', function (e) {
+      e.stopPropagation();
+      if (!state.flipped) return;
+      var kind = b.dataset.rate;
+      if (kind === 'bad') {
+        state.wrong = Math.min(9, state.wrong + 1);
+        var wc = $('.wcount');
+        if (wc) wc.innerHTML = '<i></i>' + state.wrong + ' 词待重背';
+      }
+      state.reviewDone = Math.min(state.reviewTotal, state.reviewDone + 1);
+      advance();
+    });
+  });
+
+  $('#backHome').addEventListener('click', function () { go('home'); });
+
+  $$('.wbtn').forEach(function (b) {
+    b.addEventListener('click', function () {
+      state.idx = parseInt(b.dataset.redo, 10) || 0;
+      setFlip(false);
+      renderCard();
+      go('card');
+    });
+  });
+
+  $('#redoAll').addEventListener('click', function () {
+    state.idx = 0;
+    state.reviewDone = 0;
+    setFlip(false);
+    renderCard();
+    go('card');
+  });
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') go('home');
+  });
+
+  buildBricks();
+  buildDots(8, 20);
+  renderCard();
+  setFlip(false);
+  go('home');
+})();
+</script>
+</body>
+</html>

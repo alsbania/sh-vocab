@@ -7,3 +7,6 @@ minify = "on_release"
 [serve]
 port = 8080
 open = false
+
+[tools]
+wasm_bindgen = "tools/bin/wasm-bindgen.exe"

@@ -12,7 +12,7 @@ from pathlib import Path
 
 # ARPAbet → (IPA, 是否元音)
 MAP = {
-    "AA": ("ɑː", True), "AE": ("æ", True), "AH": ("ʌ", True), "AO": ("ɔː", True),
+    "AA": ("ɒ", True), "AE": ("æ", True), "AH": ("ʌ", True), "AO": ("ɔː", True),
     "AW": ("aʊ", True), "AY": ("aɪ", True), "EH": ("e", True), "ER": ("ɜː", True),
     "EY": ("eɪ", True), "IH": ("ɪ", True), "IY": ("iː", True), "OW": ("əʊ", True),
     "OY": ("ɔɪ", True), "UH": ("ʊ", True), "UW": ("uː", True),
@@ -25,6 +25,15 @@ MAP = {
 }
 
 CMU_PATH = Path(__file__).resolve().parent / "data" / "cmudict.dict.gz"
+
+# BATH 分化：这些词英式读 ɑː，美式（CMU）读 æ。
+# 中考考纲手册用英式，所以把这些词里的 æ 换回 ɑː。
+BATH_WORDS = {
+    "after", "afternoon", "answer", "ask", "aunt", "bath", "bathroom", "can't", "cast",
+    "chance", "class", "classroom", "dance", "demand", "example", "fast", "father",
+    "France", "glass", "grass", "half", "last", "laugh", "mask", "pass", "past",
+    "path", "plant", "rather", "sample", "task", "grant", "advance", "banana",
+}
 
 
 class Cmudict:
@@ -81,6 +90,12 @@ class Cmudict:
                 seg["ipa"] = "u"
             elif seg["src"] == "ER":
                 seg["ipa"] = "ə"
+        # AA 在英式里分两种：后面跟 r 的是 ɑː（car/heart），其余是 ɒ（hot/box）
+        for i, seg in enumerate(segs):
+            if seg["src"] == "AA":
+                nxt = segs[i + 1] if i + 1 < len(segs) else None
+                if nxt is not None and nxt["src"] == "R":
+                    seg["ipa"] = "ɑː"
         # 非儿化：r 后面不是元音就不发音
         out = []
         for i, seg in enumerate(segs):
@@ -105,6 +120,8 @@ class Cmudict:
             marks.setdefault(j, "")
             marks[j] += "ˈ" if seg["s"] == 1 else "ˌ"
         text = "".join(marks.get(i, "") + seg["ipa"] for i, seg in enumerate(out))
+        if word.lower().strip() in BATH_WORDS:
+            text = text.replace("æ", "ɑː").replace("ɒ", "ɑː")
         return f"/{text}/"
 
 

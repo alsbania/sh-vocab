@@ -23,6 +23,18 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from ipa import Cmudict, from_ocr  # noqa: E402
 
 CMU = Cmudict()
+FIXUPS = json.loads((Path(__file__).resolve().parent / "fixups.json").read_text(encoding="utf-8"))
+FIXUPS.pop("_说明", None)
+
+# OCR 把字母认成数字：夹在字母之间的 0/1 一定是 o/l
+DIGIT_FIX = [(re.compile(r"(?<=[a-z])0(?=[a-z])", re.I), "o"),
+             (re.compile(r"(?<=[a-z])1(?=[a-z])", re.I), "l")]
+
+
+def undigit(w: str) -> str:
+    for pat, rep in DIGIT_FIX:
+        w = pat.sub(rep, w)
+    return w
 
 ROOT = Path(__file__).resolve().parent.parent
 XLSX = ROOT.parent / "2024上海市初中英语考纲词汇用法手册_OCR提取.xlsx"
@@ -123,14 +135,24 @@ def build(kind: str, sheet: str, word_col: str, index_key: str):
     no_ipa = 0
     fallback = 0
     for row in rows:
-        w = clean_word(cell(row, word_col))
-        if not w:
+        raw_w = clean_word(cell(row, word_col))
+        if not raw_w:
             continue
-        orig = cell(row, "原文摘录")
-        orig_first = orig.split("\n")[0] if orig else ""
+        w = raw_w
+        lookup = undigit(raw_w)
+        ipa_override = ""
+        fx = FIXUPS.get(raw_w) or FIXUPS.get(raw_w.lower())
+        if fx:
+            lookup = fx.get("w", lookup)
+            ipa_override = fx.get("ipa", "")
+            w = fx.get("label", raw_w)
+
         # 音标优先用 CMU 词典转 IPA（准），查不到才退回 OCR 音标（脏）
-        ph_clean = CMU.ipa(w)
-        src = "cmu"
+        if ipa_override:
+            ph_clean, src = ipa_override, "fixup"
+        else:
+            ph_clean = CMU.ipa(lookup)
+            src = "cmu"
         if not ph_clean:
             ph_clean = from_ocr(_tidy_ipa(cell(row, "音标")))
             src = "ocr"

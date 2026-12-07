@@ -19,61 +19,61 @@
      "key": "B",
      "count": 114,
      "file": "data/words/B.json",
-     "bytes": 31618
+     "bytes": 31619
     },
     {
      "key": "C",
      "count": 151,
      "file": "data/words/C.json",
-     "bytes": 44222
+     "bytes": 44199
     },
     {
      "key": "D",
      "count": 91,
      "file": "data/words/D.json",
-     "bytes": 25304
+     "bytes": 25298
     },
     {
      "key": "E",
      "count": 83,
      "file": "data/words/E.json",
-     "bytes": 25747
+     "bytes": 25745
     },
     {
      "key": "F",
      "count": 110,
      "file": "data/words/F.json",
-     "bytes": 32219
+     "bytes": 32215
     },
     {
      "key": "G",
      "count": 44,
      "file": "data/words/G.json",
-     "bytes": 11963
+     "bytes": 11961
     },
     {
      "key": "H",
      "count": 80,
      "file": "data/words/H.json",
-     "bytes": 23592
+     "bytes": 23589
     },
     {
      "key": "I",
      "count": 48,
      "file": "data/words/I.json",
-     "bytes": 14995
+     "bytes": 15005
     },
     {
      "key": "J",
      "count": 19,
      "file": "data/words/J.json",
-     "bytes": 5228
+     "bytes": 5226
     },
     {
      "key": "K",
      "count": 19,
      "file": "data/words/K.json",
-     "bytes": 5506
+     "bytes": 5502
     },
     {
      "key": "L",
@@ -85,49 +85,49 @@
      "key": "M",
      "count": 85,
      "file": "data/words/M.json",
-     "bytes": 24138
+     "bytes": 24135
     },
     {
      "key": "N",
      "count": 45,
      "file": "data/words/N.json",
-     "bytes": 13817
+     "bytes": 13813
     },
     {
      "key": "O",
      "count": 42,
      "file": "data/words/O.json",
-     "bytes": 13955
+     "bytes": 13939
     },
     {
      "key": "P",
      "count": 143,
      "file": "data/words/P.json",
-     "bytes": 38051
+     "bytes": 38034
     },
     {
      "key": "Q",
      "count": 10,
      "file": "data/words/Q.json",
-     "bytes": 2568
+     "bytes": 2566
     },
     {
      "key": "R",
      "count": 81,
      "file": "data/words/R.json",
-     "bytes": 23557
+     "bytes": 23545
     },
     {
      "key": "S",
      "count": 205,
      "file": "data/words/S.json",
-     "bytes": 57807
+     "bytes": 57802
     },
     {
      "key": "T",
      "count": 99,
      "file": "data/words/T.json",
-     "bytes": 30317
+     "bytes": 30322
     },
     {
      "key": "U",
@@ -139,13 +139,13 @@
      "key": "V",
      "count": 15,
      "file": "data/words/V.json",
-     "bytes": 4092
+     "bytes": 4088
     },
     {
      "key": "W",
      "count": 83,
      "file": "data/words/W.json",
-     "bytes": 25237
+     "bytes": 25231
     },
     {
      "key": "Y",
