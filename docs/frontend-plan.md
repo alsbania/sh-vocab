@@ -44,14 +44,14 @@ style/main.css            全部样式（沿用 master.html 的 token，不引�
 |---|---|---|---|
 | `App` | `src/app.rs` | 顶层：`provide_context` 五个信号、`Effect` 落盘、启动拉 `data/index.json`、按 `Screen` 分支渲染、挂 `TabBar` + `Toast` | — |
 | `HomeScreen` | `components/home.rs` | 首页一屏：日期行 + 档案切换、今日大数字 + 刻度、A-Z 分组网格、待复习/错题本两个次级入口、「继续背」主按钮 | context：store / deck_id / index / words / actions |
-| `DayRuler` | `components/home.rs` | 今日刻度：`goal` 根墨线，已背的填墨、当前那根用朱砂并加高 | `done: Memo<u32>`, `goal: Memo<u32>` |
+| `DayRuler` | `components/home.rs` | 今日进度条：`goal` 个单位，已完成 / 当前 / 未开始三态。**具体图形随视觉方向定**（初稿里是 20 根墨线） | `done: Memo<u32>`, `goal: Memo<u32>` |
 | `GroupGrid` | `components/home.rs` | 25/26 个字母格：字母（衬线）+「已背/总数」，三档墨色表示进度 | `rows: Memo<Vec<GroupRow>>` |
 | `DeckSwitch` | `components/home.rs` | 考纲单词 1785 / 考纲词组 346 两个文字按钮，选中加下划线 | `on_switch: Callback<String>` |
 | `ProfileSwitch` | `components/home.rs` | 「孩子 | 我」两个词 + 一条竖线，点击切档案 | `on_switch: Callback<String>` |
 | `StudyScreen` | `components/study.rs` | 背诵/复习/错题重背共用：顶部 badge（新词/复习/错题）+ `13 / 20` 计数、细刻度、卡片区、底部自评条 | context：session（队列 + 位置 + 模式） |
 | `FlashCard` | `components/study.rs` | 一张卡：正面只有单词 + 音标 + 圆形发音按钮；背面词性 + 释义 + 英中例句。**正反两面常驻 DOM**，靠 CSS 3D 翻面 | `word: Word`, `revealed: RwSignal<bool>`, `on_speak: Callback<()>` |
 | `RatingBar` | `components/study.rs` | 三档自评「记住了 / 模糊 / 忘了」，未翻面时占位但不可点 | `on_rate: Callback<Rating>`, `revealed: RwSignal<bool>` |
-| `CardRuler` | `components/study.rs` | 卡片页的细刻度（本轮第几根） | `pos: Memo<usize>`, `len: Memo<usize>` |
+| `CardRuler` | `components/study.rs` | 本轮进度（本轮第几个 / 共几个），图形随视觉方向定 | `pos: Memo<usize>`, `len: Memo<usize>` |
 | `WrongScreen` | `components/wrong.rs` | 错题本：标题 + 「共 N 词」+ 列表 + 「一键重背」 | context：store / deck_id / words / actions |
 | `WrongRow` | `components/wrong.rs` | 一行：单词 + 音标 + 释义 + 「忘了 N 次」；点行进入单卡重背 | `word: Word`, `lapses: u32`, `on_pick: Callback<String>` |
 | `SettingsScreen` | `components/settings.rs` | 设置：档案切换、每日目标、发音开关、备份导出/导入 | context：store / actions |
@@ -229,7 +229,7 @@ fn FlashCard(word: Word, revealed: RwSignal<bool>, on_speak: Callback<()>) -> im
 }
 ```
 
-**CSS**（沿用 master.html 的参数）：
+**CSS**（参数取自 `_archive/master.html` 作参考，最终随选定视觉方向调整）：
 
 ```css
 /** CSS 参数取自 _archive/master.html 作参考，最终随选定视觉方向调整 */
@@ -313,7 +313,7 @@ let rate = move |r: Rating| {
 1. 只挂载当前屏（不四屏常驻）：WASM 体积和首屏 DOM 都更小；淡入用 CSS `@keyframes` 挂在 `.screen` 上，节点新建即播，不需要 `transitionend`。
 2. 点「背诵」tab 的语义：**有 `session` 就 `go(Study)`（保留位置），没有才 `start_daily`**；队列为空则 `toast("今天的量已经做完了")` 并留在原屏。
 3. 切走再切回 `Study`，卡片位置和翻面状态保持（`session` 在顶层，见 §2.1）。
-4. 选中指示用「一条 2px 墨线」而不是背景色块/图标，符合设计方向的「只允许一条线和一个圆」。
+4. 选中指示不要用背景色块或 emoji 图标（spec 禁止 emoji 当图标）；用一条线或字重变化，具体随视觉方向定。
 5. 底部安全区：`.tabbar{ padding-bottom: env(safe-area-inset-bottom); }`；iPhone 上 `100dvh` + `viewport-fit=cover`（`index.html` 已有）。
 
 ---
@@ -330,7 +330,7 @@ let rate = move |r: Rating| {
 
 ## 6. 我不确定的地方（需要人确认）
 
-1. **「设置」入口放哪？** `master.html` 的 tabbar 只有「今日 / 背诵 / 错题」三项，而 spec 要求有设置屏。我的方案是：tabbar 保持三项，设置从首页右上角一个文字入口进。**要不要改成四项 tab？**（家长找设置更直观，但 tabbar 会变挤。）
+1. **「设置」入口放哪？** 三版初稿的 tabbar 都只有「今日 / 背诵 / 错题」三项，而 spec 要求有设置屏。我的方案是：tabbar 保持三项，设置从首页右上角一个文字入口进。**要不要改成四项 tab？**（家长找设置更直观，但 tabbar 会变挤。）
 2. **A-Z 分组进度怎么算「已背」？** 我按「该字母下 `states` 里有记录的词数 / `Group.count`」。备选是「盒子 ≥1 才算已背」（把「忘了」的词排除）。**哪个口径？** 另外 `DeckProgress::cursor` 现在是死字段，要不要真的按字母顺序推进新词（现在是全库顺序取前 N 个未学的，等于隐式按 A→Z）？
 3. **错题本是跨词库还是分词库？** `Profile::wrong` 现在是跨词库的 key 列表，UI 只能按当前词库过滤显示。**要不要显示「单词 8 · 词组 2」两个数，还是只显示当前词库？**
 4. **要不要「连续坚持天数」？** 家长视角想看「有没有坚持」，但 spec 硬约束禁止无用的统计装饰。**加还是不加？** 加的话放首页还是设置页？

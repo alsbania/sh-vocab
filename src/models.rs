@@ -39,6 +39,26 @@ pub struct Word {
     pub pg: u32,
     #[serde(default)]
     pub ex: Vec<Ex>,
+    /// 所属首字母分组（A-Z）。由 load_deck 在载入时打上，不写进 JSON。
+    #[serde(skip)]
+    pub g: String,
+}
+
+/// `"words:ability"` → `("words", "ability")`
+pub fn split_key(key: &str) -> Option<(&str, &str)> {
+    key.split_once(':')
+}
+
+/// 给一批词打上分组标记（load_deck 每读一个字母文件调一次）
+pub fn tag_group(words: &mut [Word], group: &str) {
+    for w in words.iter_mut() {
+        w.g = group.to_string();
+    }
+}
+
+/// 按 key 建索引，错题本和卡片渲染都从这查，避免线性扫
+pub fn index_by_key<'a>(words: &'a [Word], deck: &str) -> std::collections::HashMap<String, &'a Word> {
+    words.iter().map(|w| (w.key(deck), w)).collect()
 }
 
 impl Word {

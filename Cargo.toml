@@ -23,7 +23,13 @@ features = [
   "Storage",
   "Location",
   "HtmlAudioElement",
+  "HtmlInputElement",
+  "HtmlElement",
+  "File",
+  "FileReader",
   "Navigator",
+  "SpeechSynthesis",
+  "SpeechSynthesisUtterance",
   "MediaSession",
 ]
 

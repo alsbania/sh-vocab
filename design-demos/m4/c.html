@@ -1,0 +1,163 @@
+<!doctype html>
+<!-- 视觉母题：26 个字母的铅字字盘——A–Z 是 26 个格子，背过的词像铅字一样一枚枚归位，字盘从空到满。 -->
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>方向 C · 字盘</title>
+<style>
+:root{--paper:#F4F1EA;--ink:#14181C;--rule:#CFC9BC;--muted:#555C63;--blue:#1F4E79;}
+*{box-sizing:border-box;margin:0}
+body{background:#DDD8CC;font-family:-apple-system,"PingFang SC","Microsoft YaHei",system-ui,sans-serif;color:var(--ink);display:flex;justify-content:center}
+.frame{width:390px;height:844px;background:var(--paper);display:flex;flex-direction:column;overflow:hidden}
+.head{padding:16px 18px 0}
+.head h1{font-size:20px;font-weight:600;letter-spacing:.02em}
+.head p{font-size:13px;color:var(--muted);margin-top:3px}
+.screen{flex:1;padding:14px 18px 0;overflow:hidden}
+.screen[hidden]{display:none}
+.pair{display:flex;gap:10px}
+.pair div{flex:1;border-top:2px solid var(--ink);padding-top:8px}
+.pair b{display:block;font-size:26px;font-weight:600;line-height:1.1}
+.pair span{font-size:13px;color:var(--muted)}
+.case{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:16px}
+.case div{border:1px solid var(--rule);padding:5px 0 4px;text-align:center}
+.case div u{display:block;text-decoration:none;font-size:14px;font-weight:600;line-height:17px}
+.case div b{display:block;font-size:12px;font-weight:400;color:var(--muted);line-height:15px}
+.case div.done{background:var(--ink);border-color:var(--ink)}
+.case div.done b{color:#C9C4B8}
+.case div.some{background:#E2E6EA;border-color:var(--blue)}
+.legend{font-size:12px;color:var(--muted);margin-top:8px}
+.dock{display:flex;align-items:center;gap:12px;padding:12px 18px 18px}
+.dock button{background:transparent;border:1px solid var(--rule);border-radius:4px;font-size:14px;color:var(--ink);padding:12px 14px}
+.dock .main{flex:1;background:var(--blue);border-color:var(--blue);color:#fff;font-size:17px;font-weight:600;padding:17px 0;border-radius:4px}
+.bar{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);padding-top:6px}
+.split{display:flex;margin-top:16px;border:1px solid var(--ink);min-height:392px}
+.split>div{flex:1;padding:20px 16px}
+.split .l{border-right:1px solid var(--ink)}
+.split .r{background:#EDEAE2}
+.word{font-family:"Iowan Old Style",Georgia,serif;font-size:36px;line-height:1.15}
+.ipa{font-size:17px;color:var(--muted);margin-top:8px}
+.say{margin-top:14px;background:transparent;border:1px solid var(--rule);border-radius:4px;padding:8px 12px;font-size:14px;color:var(--ink)}
+.ex{margin-top:16px;font-size:15px;line-height:1.5}
+.pos{font-size:13px;color:var(--muted)}
+.mean{font-size:21px;font-weight:600;margin-top:6px;line-height:1.35}
+.exzh{font-size:15px;line-height:1.55;margin-top:14px;color:var(--ink)}
+.wait{font-size:14px;color:var(--muted)}
+.rate{display:flex;gap:8px;margin-top:12px}
+.rate button{flex:1;padding:15px 0;font-size:16px;border:1px solid var(--ink);background:transparent;border-radius:4px;color:var(--ink)}
+.rate .got{background:var(--ink);color:var(--paper)}
+.rate .forgot{border-color:#A63B32;color:#A63B32}
+table{width:100%;border-collapse:collapse;margin-top:8px}
+td{padding:12px 6px;border-bottom:1px solid var(--rule);font-size:15px;vertical-align:baseline}
+td.k{font-family:"Iowan Old Style",Georgia,serif;font-size:18px;width:38%}
+td.m{color:var(--muted);font-size:14px}
+td.a{text-align:right;width:52px}
+td.a button{background:transparent;border:1px solid var(--rule);border-radius:4px;font-size:12px;padding:4px 8px;color:var(--ink)}
+</style>
+</head>
+<body>
+<div class="frame">
+  <div class="head">
+    <h1>考纲词汇 · 孩子</h1>
+    <p>考纲单词 1785 · 考纲词组 346</p>
+  </div>
+
+  <section class="screen" id="home">
+    <div class="pair">
+      <div><b>12 / 20</b><span>今天的新词，还剩 8 个</span></div>
+      <div><b>9</b><span>张到期要复习</span></div>
+    </div>
+    <div class="case">
+      <div class="done"><u>A</u><b>115</b></div><div class="done"><u>B</u><b>114</b></div>
+      <div class="some"><u>C</u><b>151</b></div><div class="some"><u>D</u><b>91</b></div>
+      <div class="some"><u>E</u><b>83</b></div><div class="some"><u>F</u><b>110</b></div>
+      <div><u>G</u><b>44</b></div>
+      <div class="some"><u>H</u><b>80</b></div><div><u>I</u><b>48</b></div>
+      <div><u>J</u><b>19</b></div><div><u>K</u><b>19</b></div>
+      <div class="some"><u>L</u><b>68</b></div><div><u>M</u><b>85</b></div>
+      <div><u>N</u><b>45</b></div>
+      <div><u>O</u><b>42</b></div><div><u>P</u><b>143</b></div>
+      <div><u>Q</u><b>10</b></div><div><u>R</u><b>81</b></div>
+      <div class="some"><u>S</u><b>205</b></div>
+      <div><u>T</u><b>99</b></div><div><u>U</u><b>27</b></div>
+      <div><u>V</u><b>15</b></div><div><u>W</u><b>83</b></div>
+      <div><u>Y</u><b>6</b></div><div><u>Z</u><b>2</b></div>
+    </div>
+    <p class="legend">深色 = 背完 · 浅色 = 背了一些 · 空格 = 还没开始</p>
+  </section>
+
+  <section class="screen" id="study" hidden>
+    <div class="bar"><span>复习</span><span>3 / 9 张到期</span></div>
+    <div class="split" data-flip>
+      <div class="l">
+        <p class="word" id="w">ability</p>
+        <p class="ipa" id="p">/əˈbɪləti/</p>
+        <button class="say">听发音</button>
+        <p class="ex" id="en">Sue has the ability to succeed in business.</p>
+      </div>
+      <div class="r">
+        <div id="back" hidden>
+          <p class="pos" id="pos">n.</p>
+          <p class="mean" id="m">能力；才能</p>
+          <p class="exzh" id="zh">苏有能力在商业上取得成功。</p>
+        </div>
+        <p class="wait" id="hint">点一下卡片<br>右边出中文</p>
+      </div>
+    </div>
+    <div class="rate" id="rate" hidden>
+      <button class="got" data-r="got">记住了</button>
+      <button data-r="fuzzy">模糊</button>
+      <button class="forgot" data-r="forgot">忘了</button>
+    </div>
+  </section>
+
+  <section class="screen" id="wrong" hidden>
+    <div class="bar"><span>错题本</span><span>14 个词</span></div>
+    <table>
+      <tr><td class="k">ability</td><td class="m">能力；才能</td><td class="a"><button>重背</button></td></tr>
+      <tr><td class="k">able</td><td class="m">能够；有能力的</td><td class="a"><button>重背</button></td></tr>
+      <tr><td class="k">about</td><td class="m">大约；到处；关于</td><td class="a"><button>重背</button></td></tr>
+      <tr><td class="k">accept</td><td class="m">接受；采纳</td><td class="a"><button>重背</button></td></tr>
+      <tr><td class="k">across</td><td class="m">穿过；横过</td><td class="a"><button>重背</button></td></tr>
+      <tr><td class="k">afraid</td><td class="m">害怕；担心</td><td class="a"><button>重背</button></td></tr>
+    </table>
+  </section>
+
+  <div class="dock">
+    <button data-go="wrong">错题 14</button>
+    <button class="main" id="go">继续背 · 还剩 8 个</button>
+    <button data-go="home">首页</button>
+  </div>
+</div>
+<script>
+var W=[["ability","/əˈbɪləti/","n.","能力；才能","Sue has the ability to succeed in business.","苏有能力在商业上取得成功。"],
+["able","/ˈeɪbəl/","adj.","能够；有能力的","Leave the reference books behind, or you won't be able to think yourself.","把参考书抛在一边，否则你将无法独立思考。"],
+["about","/əˈbaʊt/","adv. prep.","大约；到处，四处；关于","It takes about half an hour to ride from this park to Shanghai Museum.","从这个公园到上海博物馆大约需要半个小时的车程。"]];
+var i=0,open=false;
+function show(id){
+  document.querySelectorAll(".screen").forEach(function(s){s.hidden=s.id!==id});
+  document.getElementById("go").hidden=(id==="study");
+  document.getElementById("rate").hidden=!(id==="study"&&open);
+}
+function paint(){
+  var d=W[i];
+  document.getElementById("w").textContent=d[0];
+  document.getElementById("p").textContent=d[1];
+  document.getElementById("pos").textContent=d[2];
+  document.getElementById("m").textContent=d[3];
+  document.getElementById("en").textContent=d[4];
+  document.getElementById("zh").textContent=d[5];
+  document.getElementById("back").hidden=!open;
+  document.getElementById("hint").hidden=open;
+  document.getElementById("rate").hidden=!open;
+  document.getElementById("go").hidden=true;
+}
+document.querySelectorAll("[data-go]").forEach(function(b){b.onclick=function(){show(b.dataset.go)}});
+document.querySelector("[data-flip]").onclick=function(){open=!open;paint()};
+document.querySelectorAll("[data-r]").forEach(function(b){b.onclick=function(){
+  i=(i+1)%W.length;open=false;paint();
+  document.querySelector(".bar span:last-child").textContent=(i+1)+" / 9 张到期";
+}});
+</script>
+</body>
+</html>

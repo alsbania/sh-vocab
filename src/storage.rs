@@ -82,6 +82,39 @@ impl DeckProgress {
             .map(|(k, _)| k.clone())
             .collect()
     }
+
+    /// 到期数（不分配 Vec，首页每次渲染都调）
+    pub fn due_count(&self, now: f64) -> usize {
+        self.states
+            .values()
+            .filter(|s| s.seen > 0.0 && s.due <= now)
+            .count()
+    }
+
+    /// 下一次到期的时间戳（全都背熟了也可能没有）
+    pub fn next_due_at(&self, now: f64) -> Option<f64> {
+        self.states
+            .values()
+            .filter(|s| s.seen > 0.0 && s.due > now)
+            .map(|s| s.due)
+            .fold(None, |acc: Option<f64>, d| Some(acc.map_or(d, |a| a.min(d))))
+    }
+
+    /// 某个首字母分组里「已背」的词数：盒子 ≥1 才算真的背下来了，
+    /// 只答过「忘了」（盒子 0）的不算，免得进度虚高。
+    pub fn group_touched(&self, group: &str) -> usize {
+        let g = group.to_lowercase();
+        self.states
+            .iter()
+            .filter(|(k, s)| s.r#box >= 1 && key_letter(k).map(|l| l == g).unwrap_or(false))
+            .count()
+    }
+}
+
+/// 从 `"words:ability"` 里取出首字母（小写）
+fn key_letter(key: &str) -> Option<String> {
+    let word = key.split_once(':').map(|(_, w)| w).unwrap_or(key);
+    word.chars().next().map(|c| c.to_lowercase().to_string())
 }
 
 /// 一个档案（我 / 孩子）
@@ -95,6 +128,13 @@ pub struct Profile {
     /// 错题本：key 列表，按加入顺序
     #[serde(default)]
     pub wrong: Vec<String>,
+    /// 发音开关
+    #[serde(default = "default_true")]
+    pub speak: bool,
+}
+
+fn default_true() -> bool {
+    true
 }
 
 fn default_goal() -> u32 {
@@ -108,6 +148,7 @@ impl Default for Profile {
             decks: BTreeMap::new(),
             goal: DEFAULT_GOAL,
             wrong: Vec::new(),
+            speak: true,
         }
     }
 }
@@ -129,6 +170,19 @@ impl Profile {
 
     pub fn remove_wrong(&mut self, key: &str) {
         self.wrong.retain(|k| k != key);
+    }
+
+    /// 只在某本词库里的错题（key 的冒号前是词库 id）
+    pub fn wrong_in(&self, deck: &str) -> Vec<String> {
+        self.wrong
+            .iter()
+            .filter(|k| k.starts_with(deck) && k[deck.len()..].starts_with(':'))
+            .cloned()
+            .collect()
+    }
+
+    pub fn wrong_count_in(&self, deck: &str) -> usize {
+        self.wrong_in(deck).len()
     }
 }
 
@@ -186,8 +240,50 @@ impl Store {
         serde_json::to_string_pretty(self).unwrap_or_else(|_| "{}".to_string())
     }
 
-    /// 从备份恢复
-    pub fn import_json(txt: &str) -> Result<Self, String> {
+    /// 换档案；id 不存在返回 false
+    pub fn switch_profile(&mut self, id: &str) -> bool {
+        if self.profiles.contains_key(id) {
+            self.active_profile = id.to_string();
+            true
+        } else {
+            false
+        }
+    }
+
+    /// 所有档案 id，按「我 → 孩子」的固定顺序
+    pub fn profile_ids(&self) -> Vec<String> {
+        let mut ids: Vec<String> = self.profiles.keys().cloned().collect();
+        ids.sort_by_key(|id| match id.as_str() {
+            PROFILE_ME => 0,
+            PROFILE_KID => 1,
+            _ => 9,
+        });
+        ids
+    }
+
+    /// 每日目标，夹到 5..=200
+    pub fn set_goal(&mut self, goal: u32) {
+        self.profile_mut().goal = goal.clamp(5, 200);
+    }
+
+    pub fn speak_on(&self) -> bool {
+        self.profile().speak
+    }
+
+    pub fn set_speak(&mut self, on: bool) {
+        self.profile_mut().speak = on;
+    }
+
+    /// 所有词库的「今天」一起翻页。半夜过后直接打开首页不会还显示昨天的数。
+    pub fn roll_day_all(&mut self, today: &str) {
+        let profile = self.profile_mut();
+        for dp in profile.decks.values_mut() {
+            dp.roll_day(today);
+        }
+    }
+
+    /// 从备份整体替换（解析成功才替换，坏文件不会把存档清空）
+    pub fn replace_from(txt: &str) -> Result<Store, String> {
         let store: Store = serde_json::from_str(txt).map_err(|e| format!("备份文件读不了：{e}"))?;
         if store.profiles.is_empty() {
             return Err("备份里没有任何档案".to_string());

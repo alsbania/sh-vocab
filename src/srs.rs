@@ -113,3 +113,21 @@ pub fn today_key() -> String {
         d.get_date()
     )
 }
+
+/// 首页顶上那行日期，形如「12月7日 · 周一」
+pub fn date_line() -> String {
+    let d = js_sys::Date::new_0();
+    let week = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"];
+    let w = week[(d.get_day() as usize).min(6)];
+    format!("{}月{}日 · {}", d.get_month() + 1, d.get_date(), w)
+}
+
+/// 三档按钮上的小字提示：「1 天后再来」「10 分钟后再来」
+pub fn next_wait_hint(prev: Option<&WordState>, rating: Rating, now: f64) -> String {
+    let st = advance(prev, rating, now);
+    let wait = (st.due - now).max(0.0);
+    match rating {
+        Rating::Forgot => format!("{} 后再来", humanize_wait(wait)),
+        _ => format!("{} 后复习", humanize_wait(wait)),
+    }
+}

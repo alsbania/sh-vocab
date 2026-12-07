@@ -1,0 +1,177 @@
+<!doctype html>
+<!-- 视觉母题：一叠卡片的厚度——还剩几张，纸边就露出几层；背单词的进度不用数字说，用手里那叠纸的厚薄说。 -->
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>方向 B · 一叠卡</title>
+<style>
+:root{--bg:#191815;--card:#252320;--edge:#35322D;--ink:#EFE9DC;--muted:#A79F90;--amber:#E0A93B;--line:#3A3630;}
+*{box-sizing:border-box;margin:0}
+body{background:#0E0D0C;font-family:-apple-system,"PingFang SC","Microsoft YaHei",system-ui,sans-serif;color:var(--ink);display:flex;justify-content:center}
+.frame{width:390px;height:844px;background:var(--bg);display:flex;flex-direction:column;overflow:hidden}
+.tabs{display:flex;gap:22px;padding:18px 22px 0;border-bottom:1px solid var(--line)}
+.tabs button{background:transparent;border:0;color:var(--muted);font-size:15px;padding:8px 0 12px;border-bottom:2px solid transparent}
+.tabs button.on{color:var(--ink);border-bottom-color:var(--amber)}
+.who{margin-left:auto;font-size:13px;color:var(--muted);align-self:center;padding-bottom:10px}
+.screen{flex:1;padding:22px;overflow:hidden}
+.screen[hidden]{display:none}
+.stack{position:relative;height:206px}
+.stack i{position:absolute;left:0;right:0;height:186px;background:var(--edge);border-radius:6px}
+.stack i:nth-child(1){top:18px;left:14px;right:14px}
+.stack i:nth-child(2){top:9px;left:7px;right:7px}
+.stack i:nth-child(3){top:0;background:var(--card);padding:22px}
+.face h2{font-size:14px;font-weight:500;color:var(--muted);letter-spacing:.06em}
+.face p{font-family:"Iowan Old Style",Georgia,serif;font-size:64px;line-height:1;margin-top:22px}
+.face p i{font-style:normal;font-size:22px;color:var(--muted)}
+.face span{display:block;font-size:15px;color:var(--amber);margin-top:14px}
+.rows{margin-top:26px}
+.rows div{display:flex;justify-content:space-between;align-items:center;padding:15px 0;border-bottom:1px solid var(--line);font-size:15px}
+.rows div b{font-weight:500;color:var(--muted);font-size:14px}
+.rows div em{font-style:normal;color:var(--ink)}
+.tiles{display:grid;grid-template-columns:repeat(13,1fr);gap:3px;margin-top:20px}
+.tiles div{background:var(--card);border-radius:3px;padding:6px 0 5px;text-align:center}
+.tiles div u{display:block;text-decoration:none;font-size:12px;color:var(--muted);line-height:14px}
+.tiles div b{display:block;font-size:12px;font-weight:500;line-height:16px}
+.tiles div.half{background:#3D382F}
+.tiles div.none{background:transparent;border:1px solid var(--line)}
+.cta{padding:0 22px 22px}
+.cta button{width:100%;border:0;border-radius:6px;background:var(--amber);color:#1B1812;font-size:18px;font-weight:600;padding:18px}
+.stack2{position:relative;height:420px}
+.stack2 i{position:absolute;left:0;right:0;height:404px;background:var(--edge);border-radius:8px}
+.stack2 i:nth-child(1){top:16px;left:12px;right:12px}
+.stack2 i:nth-child(2){top:0;background:var(--card);padding:26px 24px}
+.q{font-size:13px;color:var(--amber);letter-spacing:.1em}
+.word{font-family:"Iowan Old Style",Georgia,serif;font-size:46px;line-height:1.1;margin-top:70px}
+.ipa{font-size:19px;color:var(--muted);margin-top:12px}
+.say{margin-top:20px;background:transparent;border:1px solid var(--line);color:var(--ink);border-radius:6px;padding:9px 14px;font-size:14px}
+.back{margin-top:26px;padding-top:20px;border-top:1px solid var(--line)}
+.pos{font-size:14px;color:var(--muted)}
+.mean{font-size:22px;font-weight:600;margin-top:6px}
+.ex{margin-top:18px}
+.ex p{font-size:15px;line-height:1.55}
+.ex .zh{color:var(--muted);margin-top:2px}
+.hint{font-size:14px;color:var(--muted);margin-top:28px}
+.rate{display:flex;gap:8px}
+.rate button{flex:1;padding:17px 0;font-size:16px;border-radius:6px;border:1px solid var(--line);background:transparent;color:var(--ink)}
+.rate .got{background:var(--amber);border-color:var(--amber);color:#1B1812;font-weight:600}
+.rate .forgot{border-color:#C9705E;color:#E79C8A}
+.wl{list-style:none;margin-top:6px}
+.wl li{display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid var(--line)}
+.wl b{font-family:"Iowan Old Style",Georgia,serif;font-size:19px;font-weight:400;min-width:96px}
+.wl span{flex:1;font-size:14px;color:var(--muted)}
+.wl button{background:transparent;border:1px solid var(--line);border-radius:5px;font-size:12px;padding:5px 9px;color:var(--ink)}
+</style>
+</head>
+<body>
+<div class="frame">
+  <nav class="tabs">
+    <button class="on" data-go="home">首页</button>
+    <button data-go="study">背诵</button>
+    <button data-go="wrong">错题</button>
+    <span class="who">孩子 · 考纲单词</span>
+  </nav>
+
+  <section class="screen" id="home">
+    <div class="stack">
+      <i></i><i></i>
+      <i class="face">
+        <h2>今天 · 目标 20 词</h2>
+        <p>12<i> / 20</i></p>
+        <span>手里还剩 8 张</span>
+      </i>
+    </div>
+    <div class="rows">
+      <div><b>待复习</b><em>9 张到期</em></div>
+      <div><b>错题本</b><em>14 个词</em></div>
+      <div><b>词库</b><em>考纲单词 1785 · 词组 346</em></div>
+    </div>
+    <div class="tiles">
+      <div class="half"><u>A</u><b>115</b></div><div class="half"><u>B</u><b>114</b></div>
+      <div class="half"><u>C</u><b>151</b></div><div><u>D</u><b>91</b></div>
+      <div><u>E</u><b>83</b></div><div class="half"><u>F</u><b>110</b></div>
+      <div class="none"><u>G</u><b>44</b></div><div class="half"><u>H</u><b>80</b></div>
+      <div><u>I</u><b>48</b></div><div class="none"><u>J</u><b>19</b></div>
+      <div class="none"><u>K</u><b>19</b></div><div><u>L</u><b>68</b></div>
+      <div class="half"><u>M</u><b>85</b></div><div><u>N</u><b>45</b></div>
+      <div><u>O</u><b>42</b></div><div class="half"><u>P</u><b>143</b></div>
+      <div class="none"><u>Q</u><b>10</b></div><div><u>R</u><b>81</b></div>
+      <div class="half"><u>S</u><b>205</b></div><div class="half"><u>T</u><b>99</b></div>
+      <div class="none"><u>U</u><b>27</b></div><div class="none"><u>V</u><b>15</b></div>
+      <div><u>W</u><b>83</b></div><div class="none"><u>Y</u><b>6</b></div>
+      <div class="none"><u>Z</u><b>2</b></div>
+    </div>
+  </section>
+
+  <section class="screen" id="study" hidden>
+    <div class="stack2">
+      <i></i>
+      <i data-flip>
+        <p class="q">复习 · 3 / 9</p>
+        <p class="word" id="w">ability</p>
+        <p class="ipa" id="p">/əˈbɪləti/</p>
+        <button class="say">听发音</button>
+        <div class="back" id="back" hidden>
+          <p class="pos" id="pos">n.</p>
+          <p class="mean" id="m">能力；才能</p>
+          <div class="ex"><p id="en">Sue has the ability to succeed in business.</p><p class="zh" id="zh">苏有能力在商业上取得成功。</p></div>
+        </div>
+        <p class="hint" id="hint">先自己回想，再点一下翻面</p>
+      </i>
+    </div>
+  </section>
+
+  <section class="screen" id="wrong" hidden>
+    <p class="q">错题本 · 14 个词</p>
+    <ul class="wl">
+      <li><b>ability</b><span>能力；才能</span><button>重背</button></li>
+      <li><b>able</b><span>能够；有能力的</span><button>重背</button></li>
+      <li><b>about</b><span>大约；到处；关于</span><button>重背</button></li>
+      <li><b>accept</b><span>接受；采纳</span><button>重背</button></li>
+      <li><b>across</b><span>穿过；横过</span><button>重背</button></li>
+      <li><b>afraid</b><span>害怕；担心</span><button>重背</button></li>
+    </ul>
+  </section>
+
+  <div class="cta">
+    <div class="rate" id="rate" hidden>
+      <button class="got" data-r="got">记住了</button>
+      <button data-r="fuzzy">模糊</button>
+      <button class="forgot" data-r="forgot">忘了</button>
+    </div>
+    <button id="go">继续背 · 还剩 8 张</button>
+  </div>
+</div>
+<script>
+var W=[["ability","/əˈbɪləti/","n.","能力；才能","Sue has the ability to succeed in business.","苏有能力在商业上取得成功。"],
+["able","/ˈeɪbəl/","adj.","能够；有能力的","Leave the reference books behind, or you won't be able to think yourself.","把参考书抛在一边，否则你将无法独立思考。"],
+["about","/əˈbaʊt/","adv. prep.","大约；到处，四处；关于","It takes about half an hour to ride from this park to Shanghai Museum.","从这个公园到上海博物馆大约需要半个小时的车程。"]];
+var i=0,open=false;
+function show(id){
+  document.querySelectorAll(".screen").forEach(function(s){s.hidden=s.id!==id});
+  document.querySelectorAll(".tabs button").forEach(function(t){t.classList.toggle("on",t.dataset.go===id)});
+  document.getElementById("go").hidden=(id==="study");
+  document.getElementById("rate").hidden=!(id==="study"&&open);
+}
+function paint(){
+  var d=W[i];
+  document.getElementById("w").textContent=d[0];
+  document.getElementById("p").textContent=d[1];
+  document.getElementById("pos").textContent=d[2];
+  document.getElementById("m").textContent=d[3];
+  document.getElementById("en").textContent=d[4];
+  document.getElementById("zh").textContent=d[5];
+  document.getElementById("back").hidden=!open;
+  document.getElementById("hint").hidden=open;
+  document.getElementById("rate").hidden=!open;
+  document.getElementById("go").hidden=true;
+}
+document.querySelectorAll("[data-go]").forEach(function(b){b.onclick=function(){show(b.dataset.go)}});
+document.querySelector("[data-flip]").onclick=function(){open=!open;paint()};
+document.querySelectorAll("[data-r]").forEach(function(b){b.onclick=function(){
+  i=(i+1)%W.length;open=false;paint();
+  document.querySelector(".q").textContent="复习 · "+(i+1)+" / 9";
+}});
+</script>
+</body>
+</html>

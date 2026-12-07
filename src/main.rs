@@ -1,5 +1,7 @@
 mod app;
+mod audio;
 mod models;
+mod session;
 mod srs;
 mod storage;
 

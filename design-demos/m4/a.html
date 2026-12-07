@@ -1,0 +1,200 @@
+<!doctype html>
+<!-- 视觉母题：把遗忘曲线做成一把刻度尺——七个刻度是七个记忆盒子（当天 / 1 / 2 / 4 / 7 / 15 / 30 天），每个词在尺上有一个游标。 -->
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>方向 A · 刻度尺</title>
+<style>
+:root{--paper:#F6F2E9;--ink:#1C1A17;--rule:#D8D0BF;--muted:#5F594E;--mark:#B23A2E;}
+*{box-sizing:border-box;margin:0}
+body{background:#E4DED0;font-family:-apple-system,"PingFang SC","Microsoft YaHei",system-ui,sans-serif;color:var(--ink);display:flex;justify-content:center}
+.frame{width:390px;height:844px;background:var(--paper);display:flex;flex-direction:column;position:relative;overflow:hidden}
+.top{display:flex;align-items:center;justify-content:space-between;padding:16px 20px 6px}
+.brand{font-size:15px;font-weight:600;letter-spacing:.06em}
+.pill{font-size:13px;color:var(--ink);background:transparent;border:1px solid var(--rule);border-radius:2px;padding:5px 10px}
+.screen{flex:1;overflow:hidden;padding:6px 20px 0}
+.screen[hidden]{display:none}
+.cap{font-size:13px;color:var(--muted);letter-spacing:.08em}
+.big{font-family:"Iowan Old Style",Georgia,"Times New Roman",serif;font-size:76px;line-height:1;letter-spacing:-.02em;margin-top:6px}
+.big i{font-style:normal;font-size:24px;color:var(--muted);letter-spacing:0}
+.left{font-size:15px;margin-top:6px}
+.left b{color:var(--mark)}
+.ruler{display:flex;gap:3px;margin:14px 0 4px}
+.ruler span{flex:1;height:26px;border-top:3px solid var(--rule)}
+.ruler span.on{border-top-color:var(--ink)}
+.scale{display:flex;justify-content:space-between;font-size:12px;color:var(--muted)}
+.box{position:relative;margin-top:22px;padding-top:16px;border-top:1px solid var(--rule)}
+.box h3{font-size:13px;font-weight:600;letter-spacing:.08em;color:var(--muted);margin-bottom:14px}
+.ticks{display:flex;justify-content:space-between;align-items:flex-end;height:54px;border-bottom:1px solid var(--ink);padding:0 2px}
+.ticks div{width:1px;background:var(--ink);height:10px;position:relative}
+.ticks div b{position:absolute;bottom:-20px;left:50%;transform:translateX(-50%);font-size:12px;font-weight:400;color:var(--muted);white-space:nowrap}
+.ticks div s{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);font-size:12px;text-decoration:none;color:var(--ink)}
+.ticks div.here{height:54px;width:2px;background:var(--mark)}
+.ticks div.here s{color:var(--mark);font-weight:600;bottom:58px}
+.az{display:flex;align-items:flex-end;gap:1px;height:46px;margin-top:26px;border-bottom:1px solid var(--rule)}
+.az div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%}
+.az div u{display:block;width:7px;background:var(--ink);text-decoration:none}
+.az div span{font-size:12px;line-height:14px;color:var(--muted);margin-top:3px}
+.foot{padding:0 20px 10px}
+.go{width:100%;border:0;background:var(--ink);color:var(--paper);font-size:18px;font-weight:600;padding:18px;border-radius:2px;letter-spacing:.04em}
+.go em{font-style:normal;color:#E8C9B8;margin-left:8px;font-weight:400;font-size:15px}
+.pair{display:flex;gap:8px;margin-bottom:10px}
+.pair button{flex:1;background:transparent;border:1px solid var(--rule);border-radius:2px;padding:11px 0;font-size:14px;color:var(--ink)}
+.pair button b{font-weight:600}
+.seg{display:flex;margin:0 20px 16px;border:1px solid var(--ink);border-radius:2px;overflow:hidden}
+.seg button{flex:1;background:transparent;border:0;border-right:1px solid var(--ink);padding:12px 0;font-size:14px;color:var(--ink)}
+.seg button:last-child{border-right:0}
+.seg button.on{background:var(--ink);color:var(--paper)}
+.tag{display:inline-block;font-size:12px;letter-spacing:.1em;border:1px solid var(--mark);color:var(--mark);padding:2px 7px;border-radius:2px}
+.study-top{display:flex;justify-content:space-between;align-items:center;margin-top:10px;font-size:13px;color:var(--muted)}
+.word{font-family:"Iowan Old Style",Georgia,serif;font-size:44px;line-height:1.1;margin-top:86px}
+.ipa{font-size:19px;color:var(--muted);margin-top:10px}
+.say{margin-top:18px;background:transparent;border:1px solid var(--rule);border-radius:2px;padding:8px 14px;font-size:14px;color:var(--ink)}
+.back{margin-top:26px;padding-top:20px;border-top:1px solid var(--rule)}
+.pos{font-size:14px;color:var(--muted)}
+.mean{font-size:22px;font-weight:600;margin-top:6px}
+.ex{margin-top:18px}
+.ex p{font-size:15px;line-height:1.55}
+.ex .zh{color:var(--muted);margin-top:2px}
+.hint{font-size:14px;color:var(--muted);margin-top:26px}
+.rate{display:flex;gap:8px;margin-bottom:10px}
+.rate button{flex:1;padding:17px 0;font-size:16px;border:1px solid var(--ink);background:transparent;border-radius:2px;color:var(--ink)}
+.rate .got{background:var(--ink);color:var(--paper)}
+.rate .forgot{border-color:var(--mark);color:var(--mark)}
+.wl{list-style:none;margin-top:10px}
+.wl li{display:flex;align-items:baseline;gap:12px;padding:13px 0;border-bottom:1px solid var(--rule)}
+.wl b{font-family:"Iowan Old Style",Georgia,serif;font-size:18px;font-weight:400;min-width:92px}
+.wl span{flex:1;font-size:14px;color:var(--muted)}
+.wl button{background:transparent;border:1px solid var(--rule);border-radius:2px;font-size:12px;padding:4px 8px;color:var(--ink)}
+</style>
+</head>
+<body>
+<div class="frame">
+  <div class="top">
+    <span class="brand">考纲词汇</span>
+    <span class="pill">档案：孩子</span>
+  </div>
+
+  <section class="screen" id="home">
+    <p class="cap">今天的新词</p>
+    <p class="big">12<i> / 20</i></p>
+    <p class="left">还剩 <b>8</b> 个 · 地铁上就能背完</p>
+    <div class="ruler">
+      <span class="on"></span><span class="on"></span><span class="on"></span><span class="on"></span><span class="on"></span><span class="on"></span>
+      <span class="on"></span><span class="on"></span><span class="on"></span><span class="on"></span><span class="on"></span><span class="on"></span>
+      <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+    </div>
+    <div class="scale"><span>已背 12</span><span>目标 20</span></div>
+
+    <div class="box">
+      <h3>遗忘曲线 · 258 个词在尺上的位置</h3>
+      <div class="ticks">
+        <div><s>6</s><b>当天</b></div>
+        <div><s>41</s><b>1 天</b></div>
+        <div><s>58</s><b>2 天</b></div>
+        <div class="here"><s>73</s><b>4 天</b></div>
+        <div><s>49</s><b>7 天</b></div>
+        <div><s>22</s><b>15 天</b></div>
+        <div><s>9</s><b>30 天</b></div>
+      </div>
+    </div>
+
+    <div class="az">
+      <div><u style="height:22px"></u><span>A</span></div><div><u style="height:18px"></u><span>B</span></div>
+      <div><u style="height:30px"></u><span>C</span></div><div><u style="height:10px"></u><span>D</span></div>
+      <div><u style="height:8px"></u><span>E</span></div><div><u style="height:16px"></u><span>F</span></div>
+      <div><u style="height:4px"></u><span>G</span></div><div><u style="height:12px"></u><span>H</span></div>
+      <div><u style="height:5px"></u><span>I</span></div><div><u style="height:2px"></u><span>J</span></div>
+      <div><u style="height:2px"></u><span>K</span></div><div><u style="height:9px"></u><span>L</span></div>
+      <div><u style="height:13px"></u><span>M</span></div><div><u style="height:6px"></u><span>N</span></div>
+      <div><u style="height:5px"></u><span>O</span></div><div><u style="height:26px"></u><span>P</span></div>
+      <div><u style="height:1px"></u><span>Q</span></div><div><u style="height:11px"></u><span>R</span></div>
+      <div><u style="height:38px"></u><span>S</span></div><div><u style="height:15px"></u><span>T</span></div>
+      <div><u style="height:3px"></u><span>U</span></div><div><u style="height:1px"></u><span>V</span></div>
+      <div><u style="height:10px"></u><span>W</span></div><div><u style="height:1px"></u><span>Y</span></div>
+      <div><u style="height:1px"></u><span>Z</span></div>
+    </div>
+    <div class="scale" style="margin-top:6px"><span>A–Z · 26 组</span><span>已背 258 / 1785</span></div>
+  </section>
+
+  <section class="screen" id="study" hidden>
+    <div class="study-top"><span class="tag">复习</span><span>3 / 9 · 到期 9 张</span></div>
+    <div data-flip>
+      <p class="word" id="w">ability</p>
+      <p class="ipa" id="p">/əˈbɪləti/</p>
+      <button class="say">听发音</button>
+      <div class="back" id="back" hidden>
+        <p class="pos" id="pos">n.</p>
+        <p class="mean" id="m">能力；才能</p>
+        <div class="ex"><p id="en">Sue has the ability to succeed in business.</p><p class="zh" id="zh">苏有能力在商业上取得成功。</p></div>
+      </div>
+      <p class="hint" id="hint">先自己回想，再点一下看答案</p>
+    </div>
+  </section>
+
+  <section class="screen" id="wrong" hidden>
+    <p class="cap" style="margin-top:10px">错题本 · 14 个词</p>
+    <ul class="wl">
+      <li><b>ability</b><span>能力；才能</span><button>重背</button></li>
+      <li><b>able</b><span>能够；有能力的</span><button>重背</button></li>
+      <li><b>about</b><span>大约；到处；关于</span><button>重背</button></li>
+      <li><b>accept</b><span>接受；采纳</span><button>重背</button></li>
+      <li><b>across</b><span>穿过；横过</span><button>重背</button></li>
+      <li><b>afraid</b><span>害怕；担心</span><button>重背</button></li>
+    </ul>
+  </section>
+
+  <div class="foot">
+    <div class="pair">
+      <button data-go="wrong">错题本 <b>14</b></button>
+      <button>待复习 <b>9</b></button>
+    </div>
+    <div class="rate" id="rate" hidden>
+      <button class="got" data-r="got">记住了</button>
+      <button data-r="fuzzy">模糊</button>
+      <button class="forgot" data-r="forgot">忘了</button>
+    </div>
+    <button class="go" id="go">继续背<em>还剩 8 个</em></button>
+  </div>
+
+  <nav class="seg">
+    <button class="on" data-go="home">首页</button>
+    <button data-go="study">背诵</button>
+    <button data-go="wrong">错题</button>
+  </nav>
+</div>
+<script>
+var W=[["ability","/əˈbɪləti/","n.","能力；才能","Sue has the ability to succeed in business.","苏有能力在商业上取得成功。"],
+["able","/ˈeɪbəl/","adj.","能够；有能力的","Leave the reference books behind, or you won't be able to think yourself.","把参考书抛在一边，否则你将无法独立思考。"],
+["about","/əˈbaʊt/","adv. prep.","大约；到处，四处；关于","It takes about half an hour to ride from this park to Shanghai Museum.","从这个公园到上海博物馆大约需要半个小时的车程。"]];
+var i=0,open=false;
+function show(id){
+  document.querySelectorAll(".screen").forEach(function(s){s.hidden=s.id!==id});
+  document.querySelectorAll(".seg button").forEach(function(t){t.classList.toggle("on",t.dataset.go===id)});
+  document.getElementById("go").hidden=(id==="study");
+  document.getElementById("rate").hidden=!(id==="study"&&open);
+  document.querySelector(".pair").hidden=(id==="study");
+}
+function paint(){
+  var d=W[i];
+  document.getElementById("w").textContent=d[0];
+  document.getElementById("p").textContent=d[1];
+  document.getElementById("pos").textContent=d[2];
+  document.getElementById("m").textContent=d[3];
+  document.getElementById("en").textContent=d[4];
+  document.getElementById("zh").textContent=d[5];
+  document.getElementById("back").hidden=!open;
+  document.getElementById("hint").hidden=open;
+  document.getElementById("rate").hidden=!open;
+  document.getElementById("go").hidden=true;
+}
+document.querySelectorAll("[data-go]").forEach(function(b){b.onclick=function(){show(b.dataset.go)}});
+document.querySelector("[data-flip]").onclick=function(){open=!open;paint()};
+document.querySelectorAll("[data-r]").forEach(function(b){b.onclick=function(){
+  i=(i+1)%W.length;open=false;paint();
+  document.querySelector(".study-top span:last-child").textContent=(i+1)+" / 9 · 到期 9 张";
+}});
+</script>
+</body>
+</html>
