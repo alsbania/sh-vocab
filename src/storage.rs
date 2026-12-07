@@ -8,7 +8,7 @@
 //!     "kid": { "name":"孩子", "decks": { ... } } } }
 //! ```
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use serde::{Deserialize, Serialize};
 use web_sys::window;
@@ -50,14 +50,30 @@ pub struct DeckProgress {
     /// new_today 属于哪一天
     #[serde(default)]
     pub day: String,
+    /// 每天新背了几个的历史：日期 -> 个数。跨天时由 roll_day 归档，
+    /// 只留最近 400 天，用来算「已连续 N 天」。
+    #[serde(default)]
+    pub history: BTreeMap<String, u32>,
 }
 
 impl DeckProgress {
-    /// 跨天就把今天的新词计数清零
+    /// 跨天就把今天的新词计数清零；清零前先把昨天记进 history
     pub fn roll_day(&mut self, today: &str) {
         if self.day != today {
+            if !self.day.is_empty() && self.new_today > 0 {
+                self.history.insert(self.day.clone(), self.new_today);
+            }
             self.day = today.to_string();
             self.new_today = 0;
+            while self.history.len() > 400 {
+                let oldest = self.history.keys().next().cloned();
+                match oldest {
+                    Some(k) => {
+                        self.history.remove(&k);
+                    }
+                    None => break,
+                }
+            }
         }
     }
 
@@ -282,6 +298,33 @@ impl Store {
         }
     }
 
+    /// 已连续背了几天：从 today 往回数，只要那天任意一本词库有新词（new_today > 0）就算一天，
+    /// 断一天就停。今天还没归档的计数（day / new_today）也算数。
+    pub fn streak_days(&self, today: &str) -> u32 {
+        let profile = self.profile();
+        let mut active: BTreeSet<String> = BTreeSet::new();
+        for dp in profile.decks.values() {
+            for (day, n) in &dp.history {
+                if *n > 0 {
+                    active.insert(day.clone());
+                }
+            }
+            if !dp.day.is_empty() && dp.new_today > 0 {
+                active.insert(dp.day.clone());
+            }
+        }
+        let mut n = 0u32;
+        let mut cur = today.to_string();
+        while active.contains(&cur) && n < 3650 {
+            n += 1;
+            match prev_day(&cur) {
+                Some(p) => cur = p,
+                None => break,
+            }
+        }
+        n
+    }
+
     /// 从备份整体替换（解析成功才替换，坏文件不会把存档清空）
     pub fn replace_from(txt: &str) -> Result<Store, String> {
         let store: Store = serde_json::from_str(txt).map_err(|e| format!("备份文件读不了：{e}"))?;
@@ -306,4 +349,20 @@ impl Store {
         };
         self.profiles.entry(key).or_default()
     }
+}
+
+/// 「2026-12-07」往前退一天，返回「2026-12-06」。交给浏览器的 Date 处理跨月跨年。
+fn prev_day(day: &str) -> Option<String> {
+    let mut it = day.split('-');
+    let y: i32 = it.next()?.parse().ok()?;
+    let m: i32 = it.next()?.parse().ok()?;
+    let d: i32 = it.next()?.parse().ok()?;
+    let date = js_sys::Date::new_with_year_month_day(y, m - 1, d);
+    date.set_date(date.get_date() - 1);
+    Some(format!(
+        "{:04}-{:02}-{:02}",
+        date.get_full_year(),
+        date.get_month() + 1,
+        date.get_date()
+    ))
 }

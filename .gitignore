@@ -19,3 +19,6 @@ __pycache__/
 # Tauri
 src-tauri/target
 src-tauri/gen
+
+# 本机用的预编译工具（CI 会自己下）
+tools/bin/
