@@ -380,6 +380,8 @@ button { font: inherit; color: inherit; }
   font-size: 14px;
   border-radius: 2px;
 }
+/* 切档案的轻提示：跟 toast 同款，1.5 秒自己收起，不用点 */
+.toast.flash { pointer-events: none; }
 .muted { color: var(--muted); font-size: 15px; }
 
 @media (prefers-reduced-motion: reduce) {

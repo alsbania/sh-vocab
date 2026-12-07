@@ -130,6 +130,22 @@ pub fn App() -> impl IntoView {
     let revealed = RwSignal::new(false);
     let ses = RwSignal::new(Session::default());
     let toast = RwSignal::new(None::<String>);
+    let flash = RwSignal::new(None::<String>);
+
+    // 轻提示：1.5 秒后自己收起。连续触发时只收掉自己那条，不误伤后一条
+    let flash_for = move |msg: String| {
+        flash.set(Some(msg.clone()));
+        let cb = wasm_bindgen::closure::Closure::once(move || {
+            if flash.get_untracked().as_deref() == Some(msg.as_str()) {
+                flash.set(None);
+            }
+        });
+        if let Some(win) = web_sys::window() {
+            let f: &js_sys::Function = cb.as_ref().unchecked_ref();
+            let _ = win.set_timeout_with_callback_and_timeout_and_arguments_0(f, 1500);
+        }
+        cb.forget();
+    };
     let pending_import = RwSignal::new(None::<String>);
     let import_err = RwSignal::new(None::<String>);
 
@@ -446,7 +462,6 @@ pub fn App() -> impl IntoView {
         };
         let boxi = st.as_ref().map(|s| s.r#box as usize).unwrap_or(0);
         let say1 = w.w.clone();
-        let say2 = w.w.clone();
         let w2 = w.clone();
         view! {
             <section class="screen">
@@ -456,7 +471,8 @@ pub fn App() -> impl IntoView {
                 </div>
                 <div class="card" on:click=move |_| revealed.update(|v| *v = !*v)>
                     <p class="word">{w.w.clone()}</p>
-                    <p class="ipa">{w.p.clone()}</p>
+                    // 词组没有音标（p 为空）时不渲染这一行，免得单词和「听发音」之间空一块
+                    {(!w.p.is_empty()).then(|| view! { <p class="ipa">{w.p.clone()}</p> })}
                     <button class="say" on:click=move |ev: web_sys::MouseEvent| {
                         ev.stop_propagation();
                         let on = store.get_untracked().speak_on();
@@ -487,26 +503,22 @@ pub fn App() -> impl IntoView {
                 </div>
                 <div class="foot">
                     {move || {
-                        let word = say2.clone();
                         if revealed.get() {
-                        view! {
-                            <div class="rate">
-                                <button class="got" on:click=move |_| rate(Rating::Got)>"记住了"</button>
-                                <button on:click=move |_| rate(Rating::Fuzzy)>"模糊"</button>
-                                <button class="forgot" on:click=move |_| rate(Rating::Forgot)>"忘了"</button>
-                            </div>
-                        }.into_any()
-                    } else {
-                        view! {
-                            <div class="rate">
-                                <button on:click=move |_| {
-                                    let on = store.get_untracked().speak_on();
-                                    speak(&word, on);
-                                }>"听发音"</button>
-                                <button class="got" on:click=move |_| revealed.set(true)>"看答案"</button>
-                            </div>
-                        }.into_any()
-                    }
+                            view! {
+                                <div class="rate">
+                                    <button class="got" on:click=move |_| rate(Rating::Got)>"记住了"</button>
+                                    <button on:click=move |_| rate(Rating::Fuzzy)>"模糊"</button>
+                                    <button class="forgot" on:click=move |_| rate(Rating::Forgot)>"忘了"</button>
+                                </div>
+                            }.into_any()
+                        } else {
+                            // 正面底部只留「看答案」整宽一个；发音用音标下面那个，不重复
+                            view! {
+                                <div class="rate">
+                                    <button class="got" on:click=move |_| revealed.set(true)>"看答案"</button>
+                                </div>
+                            }.into_any()
+                        }
                     }}
                 </div>
             </section>
@@ -718,7 +730,9 @@ pub fn App() -> impl IntoView {
                                 let mut v = store.get_untracked();
                                 let next = if v.active_profile == PROFILE_ME { PROFILE_KID } else { PROFILE_ME };
                                 v.switch_profile(next);
+                                let to = v.profile().name.clone();
                                 store.set(v);
+                                flash_for(format!("已切换到 {to}"));
                             }>{format!("档案：{name}")}</button>
                         }
                     }}
@@ -730,6 +744,9 @@ pub fn App() -> impl IntoView {
             {move || err.get().map(|e| view! { <p class="err">{e}</p> })}
             {move || toast.get().map(|t| view! {
                 <p class="toast" on:click=move |_| toast.set(None)>{t}</p>
+            })}
+            {move || flash.get().map(|t| view! {
+                <p class="toast flash">{t}</p>
             })}
 
             {move || {
