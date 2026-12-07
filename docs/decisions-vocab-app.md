@@ -78,3 +78,23 @@
 - 艾宾浩斯排程的具体间隔（1/2/4/7/15 天 vs SM-2）
 - UI 风格方向（三选一，走花叔 Design 流程出三版初稿）
 - 词库 JSON 的最终 schema（字段名、是否压缩、是否需要分包按字母懒加载）
+
+## 六、落地后补记（第二轮）
+
+**D17. 安卓包用 Tauri v2 在 GitHub Actions 云端打包，产物用仓库密钥签名。**
+理由：本机没有 JDK / Android SDK / NDK，本地打不了；云端 runner 自带 SDK，配 NDK 27 即可。
+Tauri 默认产出 `unsigned` 包，手机装不上，所以流水线里 `zipalign` + `apksigner` 签一次。
+密钥（PKCS12，10 年有效期）存在 Actions Secrets，不进仓库；换密钥或丢密钥都要先卸载旧包才能装新包。
+
+**D18. CI 上不装第三方 Android 环境 action。**
+`android-actions/setup-android@v3` 在 2025 之后的 runner 上会去找已废弃的 `tools` 包然后失败；
+`ubuntu-latest` 自带 SDK，`sdkmanager` 用绝对路径调即可。
+
+**D19. 音标在 CMU 词典转写之上又修了三处。**
+- 重音落点按「合法音节首辅音簇」判断：`activity` 是 `/ækˈtɪvəti/`，不是 `/æˈktɪvəti/`
+- 词尾 `-ty/-y` 的次重音降级：`ability` 是 `/əˈbɪləti/`，不是 `/əˈbɪləˌtiː/`
+- AA 按后面跟不跟 r 分 ɒ / ɑː，BATH 词表单独换成 ɑː
+1785 条全部有音标，来源分布：CMU 1777 + 人工修正 8，无兜底条目。
+
+**D20. 首次打开第一张卡不是 "A.M."。**
+含非字母字符的词在同字母组内排到后面，只在 Rust 侧排序，不改词库文件。
