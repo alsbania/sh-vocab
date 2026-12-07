@@ -40,12 +40,22 @@ jobs:
 
       - name: Install NDK
         run: |
-          # ubuntu-latest 自带 Android SDK（ANDROID_HOME 已设置），不需要 setup-android；
-          # 新版 runner 上 setup-android@v3 会去找已废弃的 "tools" 包然后失败。
+          # ubuntu-latest 自带 Android SDK 和 cmdline-tools，但 sdkmanager 不在 PATH 上，
+          # 所以用绝对路径；runner 已有可用 NDK 时就不重装。
           echo "ANDROID_HOME=$ANDROID_HOME"
-          yes | sdkmanager --licenses > /dev/null 2>&1 || true
-          sdkmanager --install "ndk;27.0.12077973"
-          echo "NDK_HOME=$ANDROID_HOME/ndk/27.0.12077973" >> "$GITHUB_ENV"
+          NDK_ROOT="$ANDROID_HOME/ndk"
+          if ls "$NDK_ROOT"/27.* >/dev/null 2>&1; then
+            NDK_DIR=$(ls -d "$NDK_ROOT"/27.* | head -1)
+            echo "用 runner 自带的 NDK: $NDK_DIR"
+          else
+            SDKMGR=$(ls -d "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager | head -1)
+            echo "using $SDKMGR"
+            yes | "$SDKMGR" --licenses > /dev/null 2>&1 || true
+            "$SDKMGR" --install "ndk;27.0.12077973"
+            NDK_DIR="$NDK_ROOT/27.0.12077973"
+          fi
+          echo "NDK_HOME=$NDK_DIR" >> "$GITHUB_ENV"
+          echo "$ANDROID_HOME/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
 
       - name: Install Tauri CLI
         run: npm install -g @tauri-apps/cli@^2
