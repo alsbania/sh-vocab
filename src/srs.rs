@@ -122,12 +122,66 @@ pub fn date_line() -> String {
     format!("{}月{}日 · {}", d.get_month() + 1, d.get_date(), w)
 }
 
-/// 三档按钮上的小字提示：「1 天后再来」「10 分钟后再来」
-pub fn next_wait_hint(prev: Option<&WordState>, rating: Rating, now: f64) -> String {
-    let st = advance(prev, rating, now);
-    let wait = (st.due - now).max(0.0);
-    match rating {
-        Rating::Forgot => format!("{} 后再来", humanize_wait(wait)),
-        _ => format!("{} 后复习", humanize_wait(wait)),
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const NOW: f64 = 1_800_000_000.0;
+
+    #[test]
+    fn 记住一次进一号盒第二天再来() {
+        let st = advance(None, Rating::Got, NOW);
+        assert_eq!(st.r#box, 1);
+        assert_eq!(st.due, NOW + DAY);
+        assert_eq!(st.seen, NOW);
+        assert_eq!(st.lapses, 0);
+    }
+
+    #[test]
+    fn 连续记住间隔按盒递增() {
+        let mut st = WordState::default();
+        let mut waits = Vec::new();
+        for _ in 0..6 {
+            st = advance(Some(&st), Rating::Got, NOW);
+            waits.push(((st.due - NOW) / DAY) as i64);
+        }
+        assert_eq!(waits, vec![1, 2, 4, 7, 15, 30]);
+        assert_eq!(st.r#box, 6);
+    }
+
+    #[test]
+    fn 忘了回零号盒并记一次遗忘() {
+        let learned = advance(None, Rating::Got, NOW);
+        let st = advance(Some(&learned), Rating::Forgot, NOW);
+        assert_eq!(st.r#box, 0);
+        assert_eq!(st.lapses, 1);
+        assert_eq!(st.due, NOW + 600.0);
+        assert_eq!(humanize_wait(st.due - NOW), "10 分钟后");
+    }
+
+    #[test]
+    fn 模糊不前进且半天后重来() {
+        let learned = advance(None, Rating::Got, NOW);
+        let st = advance(Some(&learned), Rating::Fuzzy, NOW);
+        assert_eq!(st.r#box, 1);
+        assert_eq!(st.due, NOW + DAY * 0.5);
+    }
+
+    #[test]
+    fn 没见过的不算到期() {
+        assert!(!is_due(&WordState::default(), NOW));
+        let st = advance(None, Rating::Got, NOW);
+        assert!(!is_due(&st, NOW));
+        assert!(is_due(&st, st.due));
+        assert_eq!(secs_until(&st, NOW), st.due - NOW);
+        assert_eq!(secs_until(&st, st.due + 5.0), 0.0);
+    }
+
+    #[test]
+    fn 等待文案分档() {
+        assert_eq!(humanize_wait(0.0), "现在");
+        assert_eq!(humanize_wait(600.0), "10 分钟后");
+        assert_eq!(humanize_wait(3600.0), "1 小时后");
+        assert_eq!(humanize_wait(DAY), "1 天后");
     }
 }

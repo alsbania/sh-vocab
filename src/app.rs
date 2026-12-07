@@ -1,10 +1,11 @@
-//! 界面层 —— 方向「刻度尺」。
+//! 界面层 —— 一个屏只做一件事，主要操作都在屏幕下半部。
 //!
-//! 视觉母题：遗忘曲线是一把尺，七个刻度 = 七个记忆盒子（当天 / 1 / 2 / 4 / 7 / 15 / 30 天）。
-//! 规格见 docs/design-decision.md，三版初稿见 design-demos/m4/。
+//! 1. 首页是唯一入口：背词、错题本、设置都从这里进，没有底部导航。
+//! 2. 词库和档案切换放在首页底部，因为这是高频操作；设置页只放每天新词、发音、备份。
+//! 3. 加载中 / 没数据 / 做完了 / 离线，每种都有话说，不白屏、不显示 0。
 //!
-//! 这里只做视图：拿 session 的结果画界面，把点击交回 session / storage。
-//! 排程、存档结构、队列规则都在 session.rs / srs.rs / storage.rs，本文件不改它们。
+//! 排程、存档、队列规则都在 session.rs / srs.rs / storage.rs，这里只做视图。
+//! 颜色、字号、圆角见仓库根目录的 DESIGN.md。
 
 use leptos::prelude::*;
 use serde::Deserialize;
@@ -12,13 +13,10 @@ use wasm_bindgen::JsCast;
 use wasm_bindgen_futures::{spawn_local, JsFuture};
 
 use crate::audio::speak;
-use crate::models::{tag_group, DeckIndex, Word};
-use crate::session::{self, ItemKind, Session};
+use crate::models::{tag_group, Deck, DeckIndex, Word};
+use crate::session::{self, Session};
 use crate::srs::{self, Rating};
-use crate::storage::{DeckProgress, Store, WordState, PROFILE_KID, PROFILE_ME};
-
-/// 七个盒子的刻度标签，顺序对应 srs::INTERVALS
-const BOX_LABELS: [&str; 7] = ["当天", "1 天", "2 天", "4 天", "7 天", "15 天", "30 天"];
+use crate::storage::Store;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Screen {
@@ -26,24 +24,7 @@ enum Screen {
     Study,
     Wrong,
     Settings,
-}
-
-impl Screen {
-    fn label(self) -> &'static str {
-        match self {
-            Screen::Home => "首页",
-            Screen::Study => "背诵",
-            Screen::Wrong => "错题",
-            Screen::Settings => "设置",
-        }
-    }
-}
-
-/// A–Z 里一组的进度：浅柱 = 这组多少词，深柱 = 背下来多少
-struct GroupStat {
-    key: String,
-    count: u32,
-    learned: usize,
+    Done,
 }
 
 async fn fetch_json<T>(url: String) -> Result<T, String>
@@ -53,9 +34,9 @@ where
     let resp = gloo_net::http::Request::get(&url)
         .send()
         .await
-        .map_err(|e| format!("请求 {url} 失败：{e}"))?;
+        .map_err(|_| format!("{url} 没取到，检查一下网络或刷新页面"))?;
     if !resp.ok() {
-        return Err(format!("请求 {url} 返回 {}", resp.status()));
+        return Err(format!("{url} 返回 {}", resp.status()));
     }
     resp.json::<T>()
         .await
@@ -71,7 +52,7 @@ async fn load_deck(
     err: RwSignal<Option<String>>,
 ) {
     let Some(deck) = index.deck(deck_id) else {
-        err.set(Some(format!("词库里没有 {deck_id}")));
+        err.set(Some(format!("词库里没有「{deck_id}」这一本")));
         loading.set(false);
         return;
     };
@@ -94,8 +75,34 @@ async fn load_deck(
     loading.set(false);
 }
 
-/// 同字母组内，含非字母字符的词（如 "A.M."）排到纯字母词后面。
-/// 只动 Rust 侧的展示顺序，不改 data/，也不打乱 A→Z 的分组顺序。
+/// 索引 + 当前词库一起载入（首次打开和「重试」都走这）
+async fn load_everything(
+    deck_id: String,
+    index: RwSignal<Option<DeckIndex>>,
+    words: RwSignal<Vec<Word>>,
+    loading: RwSignal<bool>,
+    err: RwSignal<Option<String>>,
+) {
+    loading.set(true);
+    err.set(None);
+    let ix = match index.get_untracked() {
+        Some(ix) => ix,
+        None => match fetch_json::<DeckIndex>("data/index.json".to_string()).await {
+            Ok(ix) => {
+                index.set(Some(ix.clone()));
+                ix
+            }
+            Err(e) => {
+                err.set(Some(e));
+                loading.set(false);
+                return;
+            }
+        },
+    };
+    load_deck(&deck_id, &ix, words, loading, err).await;
+}
+
+/// 同字母组内，含非字母字符的词（如 "A.M."）排到纯字母词后面
 fn tidy_order(words: &mut [Word]) {
     let mut i = 0;
     while i < words.len() {
@@ -109,13 +116,25 @@ fn tidy_order(words: &mut [Word]) {
     }
 }
 
-/// 七个盒子里各有多少词（首页那把尺）
-fn box_counts(dp: &DeckProgress) -> [usize; 7] {
-    let mut out = [0usize; 7];
-    for s in dp.states.values() {
-        out[(s.r#box as usize).min(6)] += 1;
+/// 断网了？发音会退回系统语音，界面上给一句提示
+fn is_offline() -> bool {
+    web_sys::window().map(|w| !w.navigator().on_line()).unwrap_or(false)
+}
+
+/// 词库里查不到时给个占位词条，至少不白屏
+fn placeholder_word(key: &str) -> Word {
+    Word {
+        i: 0,
+        w: key.split_once(':').map(|(_, w)| w.to_string()).unwrap_or_else(|| key.to_string()),
+        p: String::new(),
+        ps: "none".to_string(),
+        pos: String::new(),
+        m: "词库里找不到这个词".to_string(),
+        star: false,
+        pg: 0,
+        ex: Vec::new(),
+        g: String::new(),
     }
-    out
 }
 
 #[component]
@@ -130,53 +149,62 @@ pub fn App() -> impl IntoView {
     let revealed = RwSignal::new(false);
     let ses = RwSignal::new(Session::default());
     let toast = RwSignal::new(None::<String>);
-    let flash = RwSignal::new(None::<String>);
+    let round_total = RwSignal::new(0u32);
+    let round_forgot = RwSignal::new(0u32);
+    let pending_import = RwSignal::new(None::<String>);
+    let import_err = RwSignal::new(None::<String>);
+    // 首页「已掌握」展开后显示各字母进度
+    let az_open = RwSignal::new(false);
+    // 上一张答了「忘了」时，下一张顶上给一句提示
+    let hint = RwSignal::new(None::<String>);
 
-    // 轻提示：1.5 秒后自己收起。连续触发时只收掉自己那条，不误伤后一条
-    let flash_for = move |msg: String| {
-        flash.set(Some(msg.clone()));
+    // 轻提示：两秒后自己收起
+    let show_toast = move |msg: String| {
+        toast.set(Some(msg.clone()));
         let cb = wasm_bindgen::closure::Closure::once(move || {
-            if flash.get_untracked().as_deref() == Some(msg.as_str()) {
-                flash.set(None);
+            if toast.get_untracked().as_deref() == Some(msg.as_str()) {
+                toast.set(None);
             }
         });
         if let Some(win) = web_sys::window() {
             let f: &js_sys::Function = cb.as_ref().unchecked_ref();
-            let _ = win.set_timeout_with_callback_and_timeout_and_arguments_0(f, 1500);
+            let _ = win.set_timeout_with_callback_and_timeout_and_arguments_0(f, 2000);
         }
         cb.forget();
     };
-    let pending_import = RwSignal::new(None::<String>);
-    let import_err = RwSignal::new(None::<String>);
 
     // 任何改动都立刻落盘
     Effect::new(move |_| {
-        let s = store.get();
-        s.save();
+        store.get().save();
     });
 
-    // 打开就翻页：昨天的新词计数归档进历史，首页不会还显示昨天的数
+    // 打开就翻页：昨天的新词计数归档，首页不会还显示昨天的数
     Effect::new(move |_| {
         let mut s = store.get_untracked();
         s.roll_day_all(&srs::today_key());
         store.set(s);
     });
 
-    // 启动：拿词库索引，再加载当前词库
+    // 启动
     Effect::new(move |_| {
-        spawn_local(async move {
-            match fetch_json::<DeckIndex>("data/index.json".to_string()).await {
-                Ok(ix) => {
-                    index.set(Some(ix.clone()));
-                    load_deck(&deck_id.get_untracked(), &ix, words, loading, err).await;
-                }
-                Err(e) => {
-                    err.set(Some(e));
-                    loading.set(false);
-                }
-            }
-        });
+        spawn_local(load_everything(
+            deck_id.get_untracked(),
+            index,
+            words,
+            loading,
+            err,
+        ));
     });
+
+    let retry = move || {
+        spawn_local(load_everything(
+            deck_id.get_untracked(),
+            index,
+            words,
+            loading,
+            err,
+        ));
+    };
 
     let switch_deck = move |id: String| {
         if deck_id.get_untracked() == id {
@@ -185,17 +213,26 @@ pub fn App() -> impl IntoView {
         deck_id.set(id.clone());
         words.set(Vec::new());
         ses.set(Session::default());
-        loading.set(true);
-        if let Some(ix) = index.get_untracked() {
-            spawn_local(async move {
-                load_deck(&id, &ix, words, loading, err).await;
-            });
+        hint.set(None);
+        spawn_local(load_everything(id, index, words, loading, err));
+    };
+
+    let switch_profile = move |id: String| {
+        let mut v = store.get_untracked();
+        if v.switch_profile(&id) {
+            v.roll_day_all(&srs::today_key());
+            store.set(v);
+            ses.set(Session::default());
+            hint.set(None);
         }
     };
 
     let enter = move |s: Session| {
+        round_total.set(0);
+        round_forgot.set(0);
         ses.set(s);
         revealed.set(false);
+        hint.set(None);
         screen.set(Screen::Study);
     };
 
@@ -212,7 +249,7 @@ pub fn App() -> impl IntoView {
         );
         store.set(s);
         if q.is_empty() {
-            toast.set(Some("今天的量已经做完了".to_string()));
+            show_toast("今天的量已经做完了".to_string());
             return;
         }
         enter(q);
@@ -225,7 +262,7 @@ pub fn App() -> impl IntoView {
         let q = session::build_extra(&mut s, &did, &words.get_untracked(), 5);
         store.set(s);
         if q.is_empty() {
-            toast.set(Some("这本词库已经背到头了".to_string()));
+            show_toast("这本词库已经背到头了".to_string());
             return;
         }
         enter(q);
@@ -236,7 +273,7 @@ pub fn App() -> impl IntoView {
         let did = deck_id.get_untracked();
         let q = session::build_wrong(&s, &did, &words.get_untracked());
         if q.is_empty() {
-            toast.set(Some("错题本是空的".to_string()));
+            show_toast("错题本是空的".to_string());
             return;
         }
         enter(q);
@@ -248,10 +285,11 @@ pub fn App() -> impl IntoView {
         enter(session::build_single(&s, &did, &words.get_untracked(), &key));
     };
 
-    // 底部「背诵」：有没做完的一轮就接着做，否则开新一轮
+    // 主按钮：这一轮没做完就接着做，否则开新一轮
     let open_study = move || {
         let cur = ses.get_untracked();
         if !cur.is_empty() && !cur.is_done() {
+            revealed.set(false);
             screen.set(Screen::Study);
         } else {
             start_daily();
@@ -274,6 +312,15 @@ pub fn App() -> impl IntoView {
             &srs::today_key(),
         );
         store.set(s);
+        round_total.update(|n| *n += 1);
+        if r == Rating::Forgot {
+            round_forgot.update(|n| *n += 1);
+        }
+        hint.set(if r == Rating::Forgot {
+            Some("刚才那个 10 分钟后再来".to_string())
+        } else {
+            None
+        });
 
         let mut cur = ses.get_untracked();
         if cur.advance() {
@@ -282,243 +329,311 @@ pub fn App() -> impl IntoView {
         } else {
             ses.set(Session::default());
             revealed.set(false);
-            screen.set(Screen::Home);
-            toast.set(Some("这一轮背完了".to_string()));
+            hint.set(None);
+            screen.set(Screen::Done);
         }
     };
 
-    // 首页要画的全部数字
-    let home = move || {
+    // ── 公共状态块 ──────────────────────────────────────────────────
+    let loading_block = || {
+        view! {
+            <section class="screen state">
+                <p class="meta">"正在载入词库…"</p>
+            </section>
+        }
+        .into_any()
+    };
+
+    let error_block = move || {
+        let msg = err.get().unwrap_or_else(|| "出了点问题".to_string());
+        view! {
+            <section class="screen state">
+                <p class="state-title">"词库没载入进来"</p>
+                <p class="meta">{msg}</p>
+                {is_offline().then(|| view! {
+                    <p class="meta">"现在没网。联网后再试，已背的进度都在本机。"</p>
+                })}
+                <div class="actions">
+                    <button class="primary" on:click=move |_| retry()>"再试一次"</button>
+                </div>
+            </section>
+        }
+        .into_any()
+    };
+
+    let empty_block = move || {
+        view! {
+            <section class="screen state">
+                <p class="state-title">"这本词库是空的"</p>
+                <p class="meta">"换一本词库，或者重新载入试试。"</p>
+                <div class="actions">
+                    <button class="primary" on:click=move |_| retry()>"重新载入"</button>
+                </div>
+            </section>
+        }
+        .into_any()
+    };
+
+    // ── 首页 ────────────────────────────────────────────────────────
+    let home_view = move || {
+        if loading.get() && words.get().is_empty() {
+            return loading_block();
+        }
+        if err.get().is_some() {
+            return error_block();
+        }
+        if words.get().is_empty() {
+            return empty_block();
+        }
+
         let did = deck_id.get();
         let s = store.get();
         let now = srs::now_secs();
         let plan = session::day_plan(&s, &did, now, &srs::today_key());
         let dp = s.profile().deck(&did).cloned().unwrap_or_default();
-        let wrong = s.profile().wrong_count_in(&did);
-        let touched = dp.touched();
-        let boxes = box_counts(&dp);
-        let (groups, total) = index
-            .get()
-            .and_then(|ix| ix.deck(&did).map(|d| (d.groups.clone(), d.count)))
-            .unwrap_or_default();
-        // 固定铺满 A–Z 26 个槽位：词库里没有的字母（比如 X）也留一个空槽，
-        // 轴标签始终是完整的 26 个字母，孩子能逐个念出来。
-        let stats: Vec<GroupStat> = ('A'..='Z')
-            .map(|c| {
-                let key = c.to_string();
-                match groups.iter().find(|g| g.key.eq_ignore_ascii_case(&key)) {
-                    Some(g) => GroupStat { key, count: g.count, learned: dp.group_touched(&g.key) },
-                    None => GroupStat { key, count: 0, learned: 0 },
-                }
+        let wrong_cards = session::build_wrong(&s, &did, &words.get_untracked()).len();
+
+        let deck = index.get().and_then(|ix| ix.deck(&did).cloned());
+        let total = deck.as_ref().map(|d| d.count).unwrap_or(0);
+        let letters: Vec<(String, u32, usize)> = deck
+            .as_ref()
+            .map(|d| {
+                d.groups
+                    .iter()
+                    .map(|g| (g.key.clone(), g.count, dp.group_touched(&g.key)))
+                    .collect()
             })
-            .collect();
-        (plan, wrong, touched, total, boxes, stats)
-    };
+            .unwrap_or_default();
+        let learned: usize = letters.iter().map(|(_, _, n)| *n).sum();
+        let decks: Vec<Deck> = index.get().map(|ix| ix.decks.clone()).unwrap_or_default();
+        let ids = s.profile_ids();
+        let active = s.active_profile.clone();
 
-    // 当前这张卡
-    let current = move || -> Option<(Word, ItemKind, Option<WordState>, usize, usize)> {
-        let cur = ses.get();
-        let item = cur.current().cloned()?;
-        let did = deck_id.get();
-        let all = words.get();
-        let w = session::word_by_key(&all, &did, &item.key).cloned()?;
-        let s = store.get();
-        let st = s.profile().deck(&did).and_then(|d| d.get(&item.key)).cloned();
-        Some((w, item.kind, st, cur.position(), cur.len()))
-    };
+        let done = plan.total_left == 0;
+        let sub = if done {
+            if plan.soon > 0 {
+                format!("还有 {} 个过一会儿要重考", plan.soon)
+            } else {
+                "明天再来".to_string()
+            }
+        } else if plan.due > 0 && plan.new_left > 0 {
+            format!("复习 {} · 新词 {} · 约 {} 分钟", plan.due, plan.new_left, plan.eta_min)
+        } else if plan.due > 0 {
+            format!("都是复习 · 约 {} 分钟", plan.eta_min)
+        } else {
+            format!("都是新词 · 约 {} 分钟", plan.eta_min)
+        };
+        let pct = if plan.goal == 0 { 0 } else { (plan.new_done * 100 / plan.goal).min(100) };
 
-    let home_view = move || {
-        let (plan, wrong, touched, total, boxes, stats) = home();
-        let ticks = (plan.goal as usize).clamp(1, 40);
-        let filled = if plan.goal as usize <= 40 {
-            plan.new_done as usize
-        } else {
-            (plan.new_done as usize * 40) / plan.goal as usize
-        };
-        let maxc = stats.iter().map(|g| g.count).max().unwrap_or(1).max(1);
-        let maxb = boxes.iter().copied().max().unwrap_or(1).max(1);
-        let left_line = if plan.new_left > 0 {
-            format!("还剩 {} 个 · 约 {} 分钟", plan.new_left, plan.eta_min)
-        } else {
-            "今天的量做完了".to_string()
-        };
-        let (label, sub) = if plan.due > 0 {
-            (format!("先复习 {} 张", plan.due), format!("还剩 {} 个新词", plan.new_left))
-        } else if plan.new_left > 0 {
-            ("继续背".to_string(), format!("还剩 {} 个", plan.new_left))
-        } else {
-            ("再背 5 个".to_string(), "今天的量已经做完了".to_string())
-        };
         view! {
-            <section class="screen">
-                <p class="cap">{format!("{} · 今天的新词", srs::date_line())}</p>
-                <p class="big">{plan.new_done}<i>{format!(" / {}", plan.goal)}</i></p>
-                <p class="left">{left_line}</p>
-                <div class="ruler">
-                    {(0..ticks).map(|i| {
-                        let cls = if i < filled { "on" } else { "" };
-                        view! { <span class=cls></span> }
-                    }).collect_view()}
+            <section class="screen home">
+                <header class="bar spread">
+                    <span class="bar-meta">{srs::date_line()}</span>
+                    <button class="bar-btn" on:click=move |_| screen.set(Screen::Settings)>
+                        "设置"
+                    </button>
+                </header>
+
+                <div class="status-wrap">
+                <div class="status">
+                    {if done {
+                        view! { <p class="big solo">"今天背完了"</p> }.into_any()
+                    } else {
+                        view! { <p class="big"><b>{plan.total_left}</b>" 个要背"</p> }.into_any()
+                    }}
+                    <p class="meta">{sub}</p>
+                    <div class="meter"><i style=format!("width: {pct}%")></i></div>
+                    <p class="meta">{format!("今日新词 {} / {}", plan.new_done, plan.goal)}</p>
+                    {is_offline().then(|| view! {
+                        <p class="meta">"离线中，不影响背词，发音可能没声音"</p>
+                    })}
                 </div>
-                <div class="scale">
-                    <span>{format!("已背 {}", plan.new_done)}</span>
-                    <span>{format!("目标 {}", plan.goal)}</span>
                 </div>
 
-                <div class="box">
-                    {if boxes.iter().all(|n| *n == 0) {
+                <div class="actions">
+                    {if done {
                         view! {
-                            <>
-                                <h3>"遗忘曲线"</h3>
-                                <p class="note">"背过的词会按 1 / 2 / 4 / 7 / 15 / 30 天回到这里"</p>
-                            </>
+                            <button class="primary" on:click=move |_| start_extra()>
+                                "再背 5 个"
+                            </button>
                         }.into_any()
                     } else {
                         view! {
-                            <>
-                                <h3>{format!("遗忘曲线 · {} 个词在尺上的位置", touched)}</h3>
-                                <div class="ticks">
-                                    {boxes.iter().enumerate().map(|(b, n)| {
-                                        let h = 4 + (56 * (*n)) / maxb;
-                                        let cls = if *n > 0 { "has" } else { "" };
-                                        view! {
-                                            <div class=cls style={format!("height:{h}px")}>
-                                                <em>{*n}</em><b>{BOX_LABELS[b]}</b>
-                                            </div>
-                                        }
-                                    }).collect_view()}
-                                </div>
-                            </>
+                            <button class="primary" on:click=move |_| open_study()>
+                                {if plan.new_done > 0 { "继续背" } else { "开始背" }}
+                            </button>
                         }.into_any()
                     }}
                 </div>
 
-                <div class="az">
-                    {stats.iter().map(|g| {
-                        let h = 6 + (38 * g.count) / maxc;
-                        let pct = if g.count > 0 { (g.learned as u32 * 100 / g.count).min(100) } else { 0 };
-                        view! {
-                            <div>
-                                <u style={format!("height:{h}px")}><s style={format!("height:{pct}%")}></s></u>
-                            </div>
-                        }
-                    }).collect_view()}
-                </div>
-                <div class="azlab">
-                    {stats.iter().map(|g| view! { <span>{g.key.to_uppercase()}</span> }).collect_view()}
-                </div>
-                <div class="scale">
-                    <span>"A–Z · 26 组"</span>
-                    <span>{format!("已背 {} / {}", touched, total)}</span>
-                </div>
-
-                <div class="decks">
-                    {move || index.get().map(|ix| ix.decks.into_iter().map(|d| {
-                        let id = d.id.clone();
-                        let active = deck_id.get() == d.id;
-                        view! {
-                            <button class=if active { "pill on" } else { "pill" }
-                                on:click=move |_| switch_deck(id.clone())>
-                                {format!("{} {}", d.name, d.count)}
-                            </button>
-                        }
-                    }).collect_view())}
-                </div>
-                {move || loading.get().then(|| view! { <p class="note">"正在载入词库…"</p> })}
-
-                <div class="foot">
-                    <div class="pair">
-                        <button on:click=move |_| screen.set(Screen::Wrong)>
-                            "错题本 "<b>{wrong}</b>
+                <ul class="rows">
+                    <li>
+                        <button class="row" on:click=move |_| screen.set(Screen::Wrong)>
+                            <span>"错题本"</span>
+                            <b>{format!("{} 个", wrong_cards)}</b>
                         </button>
-                        <button on:click=move |_| start_daily()>
-                            "待复习 "<b>{plan.due}</b>
-                            {(plan.soon > 0).then(|| view! {
-                                <small>{format!("另有 {} 个 10 分钟后再考", plan.soon)}</small>
-                            })}
+                    </li>
+                    <li>
+                        <button class="row" on:click=move |_| az_open.update(|v| *v = !*v)>
+                            <span>"已掌握"</span>
+                            <b>{format!("{} / {}", learned, total)}</b>
                         </button>
+                    </li>
+                </ul>
+
+                {move || az_open.get().then(|| view! {
+                    <div class="az">
+                        {letters.iter().map(|(k, count, n)| {
+                            let cls = if *count > 0 && n >= &(*count as usize) {
+                                "az-cell done"
+                            } else if *n > 0 {
+                                "az-cell some"
+                            } else {
+                                "az-cell"
+                            };
+                            view! {
+                                <div class=cls>
+                                    <span class="az-l">{k.to_uppercase()}</span>
+                                    <span class="az-n">{*n}</span>
+                                </div>
+                            }
+                        }).collect_view()}
+                        <p class="meta az-note">"按首字母，字母下面是已背下的词数"</p>
                     </div>
-                    <button class="go" on:click=move |_| {
-                        if plan.total_left > 0 { start_daily(); } else { start_extra(); }
-                    }>{label}<em>{sub}</em></button>
+                })}
+
+                <div class="pick">
+                    <span>"词库"</span>
+                    <div class="seg">
+                        {decks.into_iter().map(|d| {
+                            let id = d.id.clone();
+                            let on = d.id == did;
+                            view! {
+                                <button class=if on { "on" } else { "" }
+                                    on:click=move |_| switch_deck(id.clone())>{d.short}</button>
+                            }
+                        }).collect_view()}
+                    </div>
+                </div>
+                <div class="pick">
+                    <span>"档案"</span>
+                    <div class="seg">
+                        {ids.into_iter().map(|id| {
+                            let id2 = id.clone();
+                            let name = s
+                                .profiles
+                                .get(&id)
+                                .map(|p| p.name.clone())
+                                .unwrap_or_else(|| id.clone());
+                            let on = id == active;
+                            view! {
+                                <button class=if on { "on" } else { "" }
+                                    on:click=move |_| switch_profile(id2.clone())>{name}</button>
+                            }
+                        }).collect_view()}
+                    </div>
                 </div>
             </section>
         }
         .into_any()
     };
 
+    // ── 背诵 ────────────────────────────────────────────────────────
     let study_view = move || {
-        let Some((w, kind, st, i, len)) = current() else {
+        let cur = ses.get();
+        let Some(item) = cur.current().cloned() else {
             return view! {
-                <section class="screen">
-                    <p class="muted">"队列空了"</p>
+                <section class="screen state">
+                    <p class="state-title">"这一轮没有词了"</p>
+                    <div class="actions">
+                        <button class="primary" on:click=move |_| screen.set(Screen::Home)>
+                            "回首页"
+                        </button>
+                    </div>
                 </section>
             }
             .into_any();
         };
-        let next = match &st {
-            Some(s) => format!("下次 {}", srs::humanize_wait(srs::secs_until(s, srs::now_secs()))),
-            None => "第一次见".to_string(),
-        };
-        let boxi = st.as_ref().map(|s| s.r#box as usize).unwrap_or(0);
-        let say1 = w.w.clone();
-        let w2 = w.clone();
+        let did = deck_id.get();
+        let all = words.get();
+        let w = session::word_by_key(&all, &did, &item.key)
+            .cloned()
+            .unwrap_or_else(|| placeholder_word(&item.key));
+        let pos = cur.position() + 1;
+        let len = cur.len();
+        let kind = item.kind.label();
+        let say_word = w.w.clone();
+        let say_on = store.get_untracked().speak_on();
+        let word = w.w.clone();
+        let ipa = w.p.clone();
+        let pos_txt = w.pos.clone();
+        let mean = w.m.clone();
+        let ex: Vec<(String, String)> =
+            w.ex.iter().take(2).map(|e| (e.en.clone(), e.zh.clone())).collect();
+        let offline = is_offline() && say_on;
+
         view! {
-            <section class="screen">
-                <div class="study-top">
-                    <span class="tag">{kind.label()}</span>
-                    <span>{format!("{} / {}", i + 1, len)}</span>
-                </div>
+            <section class="screen study">
+                <header class="bar spread">
+                    <button class="bar-btn" on:click=move |_| screen.set(Screen::Home)>
+                        "返回"
+                    </button>
+                    <span class="bar-meta">{format!("{} · {} / {}", kind, pos, len)}</span>
+                </header>
+
+                {move || hint.get().map(|t| view! { <p class="meta">{t}</p> })}
+
                 <div class="card" on:click=move |_| revealed.update(|v| *v = !*v)>
-                    <p class="word">{w.w.clone()}</p>
-                    // 词组没有音标（p 为空）时不渲染这一行，免得单词和「听发音」之间空一块
-                    {(!w.p.is_empty()).then(|| view! { <p class="ipa">{w.p.clone()}</p> })}
-                    <button class="say" on:click=move |ev: web_sys::MouseEvent| {
-                        ev.stop_propagation();
-                        let on = store.get_untracked().speak_on();
-                        speak(&say1, on);
-                    }>"听发音"</button>
-                    <div class="mini">
-                        {(0..7).map(|b| {
-                            let cls = if b == boxi { "here" } else { "" };
-                            view! { <i class=cls></i> }
-                        }).collect_view()}
-                        <span>{next}</span>
+                    <div class="card-body">
+                        <p class="word">{word}</p>
+                        {(!ipa.is_empty()).then(|| view! { <p class="ipa">{ipa}</p> })}
+                        <button class="say" on:click=move |ev: web_sys::MouseEvent| {
+                            ev.stop_propagation();
+                            speak(&say_word, say_on);
+                        }>"听发音"</button>
+
+                        {move || revealed.get().then(|| view! {
+                            <div class="back">
+                                {(!pos_txt.is_empty()).then(|| view! { <p class="pos">{pos_txt.clone()}</p> })}
+                                <p class="mean">{mean.clone()}</p>
+                                {ex.iter().map(|(en, zh)| view! {
+                                    <div class="ex">
+                                        <p>{en.clone()}</p>
+                                        <p class="zh">{zh.clone()}</p>
+                                    </div>
+                                }).collect_view()}
+                            </div>
+                        })}
+
+                        {move || (!revealed.get()).then(|| view! {
+                            <p class="meta hint">"先自己回想一下"</p>
+                        })}
                     </div>
-                    {move || revealed.get().then(|| view! {
-                        <div class="back">
-                            {(!w2.pos.is_empty()).then(|| view! { <p class="pos">{w2.pos.clone()}</p> })}
-                            <p class="mean">{w2.m.clone()}</p>
-                            {w2.ex.iter().map(|e| view! {
-                                <div class="ex">
-                                    <p class="en">{e.en.clone()}</p>
-                                    <p class="zh">{e.zh.clone()}</p>
-                                </div>
-                            }).collect_view()}
-                        </div>
-                    })}
-                    {move || (!revealed.get()).then(|| view! {
-                        <p class="hint">"先自己回想，再点一下看答案"</p>
-                    })}
                 </div>
-                <div class="foot">
-                    {move || {
-                        if revealed.get() {
-                            view! {
-                                <div class="rate">
-                                    <button class="got" on:click=move |_| rate(Rating::Got)>"记住了"</button>
-                                    <button on:click=move |_| rate(Rating::Fuzzy)>"模糊"</button>
-                                    <button class="forgot" on:click=move |_| rate(Rating::Forgot)>"忘了"</button>
-                                </div>
-                            }.into_any()
-                        } else {
-                            // 正面底部只留「看答案」整宽一个；发音用音标下面那个，不重复
-                            view! {
-                                <div class="rate">
-                                    <button class="got" on:click=move |_| revealed.set(true)>"看答案"</button>
-                                </div>
-                            }.into_any()
-                        }
+
+                {offline.then(|| view! { <p class="meta">"离线中，发音可能没声音"</p> })}
+
+                <div class="actions">
+                    {move || if revealed.get() {
+                        view! {
+                            <div class="rate">
+                                <button class="ghost" on:click=move |_| rate(Rating::Forgot)>
+                                    "忘了"
+                                </button>
+                                <button class="ghost" on:click=move |_| rate(Rating::Fuzzy)>
+                                    "模糊"
+                                </button>
+                                <button class="primary" on:click=move |_| rate(Rating::Got)>
+                                    "记住了"
+                                </button>
+                            </div>
+                        }.into_any()
+                    } else {
+                        view! {
+                            <button class="primary" on:click=move |_| revealed.set(true)>
+                                "看答案"
+                            </button>
+                        }.into_any()
                     }}
                 </div>
             </section>
@@ -526,38 +641,87 @@ pub fn App() -> impl IntoView {
         .into_any()
     };
 
+    // ── 收尾 ────────────────────────────────────────────────────────
+    let done_view = move || {
+        let n = round_total.get();
+        let f = round_forgot.get();
+        view! {
+            <section class="screen state">
+                <p class="big solo">{format!("背完了 {} 个", n)}</p>
+                <p class="meta">
+                    {if f > 0 {
+                        format!("其中 {} 个答了「忘了」，已进错题本", f)
+                    } else {
+                        "一个都没忘".to_string()
+                    }}
+                </p>
+                <div class="actions">
+                    <button class="primary" on:click=move |_| screen.set(Screen::Home)>
+                        "回首页"
+                    </button>
+                    {(f > 0).then(|| view! {
+                        <button class="ghost" on:click=move |_| start_wrong()>"重背错题"</button>
+                    })}
+                </div>
+            </section>
+        }
+        .into_any()
+    };
+
+    // ── 错题本 ──────────────────────────────────────────────────────
     let wrong_view = move || {
+        if loading.get() && words.get().is_empty() {
+            return loading_block();
+        }
+        if err.get().is_some() {
+            return error_block();
+        }
         let s = store.get();
         let did = deck_id.get();
-        let keys = s.profile().wrong_in(&did);
         let all = words.get();
-        let n = keys.len();
-        let items: Vec<(String, Option<Word>)> = keys
+        let items: Vec<(String, String, String)> = s
+            .profile()
+            .wrong_in(&did)
             .into_iter()
-            .map(|k| {
-                let w = session::word_by_key(&all, &did, &k).cloned();
-                (k, w)
+            .filter_map(|k| {
+                let w = session::word_by_key(&all, &did, &k)?;
+                Some((k, w.w.clone(), w.m.clone()))
             })
             .collect();
+        let n = items.len();
+
         view! {
-            <section class="screen">
-                <p class="cap">{format!("错题本 · {n} 个词")}</p>
-                {move || if items.is_empty() {
-                    view! { <p class="muted">"还没有错题。答「忘了」的词会进这里。"</p> }.into_any()
+            <section class="screen wrong">
+                <header class="bar">
+                    <button class="bar-btn" on:click=move |_| screen.set(Screen::Home)>
+                        "返回"
+                    </button>
+                    <span class="bar-title">{format!("错题本 {}", n)}</span>
+                </header>
+
+                {if n == 0 {
+                    view! {
+                        <div class="state-body">
+                            <p class="state-title">"还没有错题"</p>
+                            <p class="meta">"背词时答「忘了」的词会进这里。"</p>
+                        </div>
+                    }.into_any()
                 } else {
                     view! {
-                        <ul class="wl">
-                            {items.iter().map(|(k, w)| {
+                        <ul class="wlist">
+                            {items.into_iter().map(|(k, w, m)| {
+                                let k1 = k.clone();
                                 let k2 = k.clone();
-                                let k3 = k.clone();
-                                let label = w.as_ref().map(|x| x.w.clone()).unwrap_or_else(|| k.clone());
-                                let mean = w.as_ref().map(|x| x.m.clone()).unwrap_or_default();
                                 view! {
                                     <li>
-                                        <b>{label}</b>
-                                        <span>{mean}</span>
-                                        <button on:click=move |_| start_single(k3.clone())>"重背"</button>
-                                        <button on:click=move |_| {
+                                        <button class="wmain" on:click=move |_| start_single(k1.clone())>
+                                            <span class="wtxt">
+                                                <b>{w}</b>
+                                                <span>{m}</span>
+                                            </span>
+                                            <span class="wgo">"重背"</span>
+                                        </button>
+                                        <button class="wout" on:click=move |_| {
                                             let mut v = store.get_untracked();
                                             v.profile_mut().remove_wrong(&k2);
                                             store.set(v);
@@ -568,17 +732,30 @@ pub fn App() -> impl IntoView {
                         </ul>
                     }.into_any()
                 }}
-                <div class="foot">
-                    <button class="go" on:click=move |_| start_wrong()>
-                        {format!("一键重背 · {n} 个词")}
-                    </button>
-                </div>
+
+                {if n > 0 {
+                    view! {
+                        <div class="actions">
+                            <button class="primary" on:click=move |_| start_wrong()>
+                                {format!("全部重背 {} 个", n)}
+                            </button>
+                        </div>
+                    }.into_any()
+                } else {
+                    view! {
+                        <div class="actions">
+                            <button class="ghost" on:click=move |_| screen.set(Screen::Home)>
+                                "回首页"
+                            </button>
+                        </div>
+                    }.into_any()
+                }}
             </section>
         }
         .into_any()
     };
 
-    // 导入备份：先挑文件、读文本，二次确认之后才覆盖
+    // ── 设置 ────────────────────────────────────────────────────────
     let pick_file = move |_: web_sys::MouseEvent| {
         if let Some(el) = web_sys::window()
             .and_then(|w| w.document())
@@ -616,7 +793,7 @@ pub fn App() -> impl IntoView {
                 ses.set(Session::default());
                 pending_import.set(None);
                 import_err.set(None);
-                toast.set(Some("备份已导入".to_string()));
+                show_toast("备份已导入".to_string());
             }
             Err(e) => {
                 pending_import.set(None);
@@ -628,91 +805,85 @@ pub fn App() -> impl IntoView {
     let settings_view = move || {
         let s = store.get();
         let streak = s.streak_days(&srs::today_key());
-        let ids = s.profile_ids();
-        let active = s.active_profile.clone();
         let goal = s.profile().goal;
         let speak_on = s.speak_on();
+
         view! {
-            <section class="screen">
-                <p class="cap">"设置"</p>
-                <div class="field">
-                    <span>"档案"</span>
-                    <span class="topact">
-                        {ids.into_iter().map(|id| {
-                            let id2 = id.clone();
-                            let name = s.profiles.get(&id).map(|p| p.name.clone()).unwrap_or_else(|| id.clone());
-                            let on = id == active;
-                            view! {
-                                <button class=if on { "pill on" } else { "pill" }
-                                    on:click=move |_| {
-                                        let mut v = store.get_untracked();
-                                        v.switch_profile(&id2);
-                                        store.set(v);
-                                    }>{name}</button>
-                            }
-                        }).collect_view()}
-                    </span>
-                </div>
-                <div class="field">
-                    <span>"每日新词"</span>
-                    <div class="stepper">
-                        <button on:click=move |_| {
-                            let mut v = store.get_untracked();
-                            let g = v.profile().goal;
-                            v.set_goal(g.saturating_sub(5));
-                            store.set(v);
-                        }>"−"</button>
-                        <b>{goal}</b>
-                        <button on:click=move |_| {
-                            let mut v = store.get_untracked();
-                            let g = v.profile().goal;
-                            v.set_goal(g + 5);
-                            store.set(v);
-                        }>"+"</button>
+            <section class="screen settings">
+                <header class="bar">
+                    <button class="bar-btn" on:click=move |_| screen.set(Screen::Home)>
+                        "返回"
+                    </button>
+                    <span class="bar-title">"设置"</span>
+                </header>
+
+                <div class="set">
+                    <div class="set-row">
+                        <span>"每天新词"</span>
+                        <span class="stepper">
+                            <button class="step" aria-label="减少" on:click=move |_| {
+                                let mut v = store.get_untracked();
+                                let g = v.profile().goal;
+                                v.set_goal(g.saturating_sub(5));
+                                store.set(v);
+                            }>"−"</button>
+                            <b>{goal}</b>
+                            <button class="step" aria-label="增加" on:click=move |_| {
+                                let mut v = store.get_untracked();
+                                let g = v.profile().goal;
+                                v.set_goal(g + 5);
+                                store.set(v);
+                            }>"+"</button>
+                        </span>
                     </div>
-                </div>
-                <div class="field">
-                    <span>"发音"</span>
-                    <button class=if speak_on { "pill on" } else { "pill" } on:click=move |_| {
-                        let mut v = store.get_untracked();
-                        let cur = v.speak_on();
-                        v.set_speak(!cur);
-                        store.set(v);
-                    }>{if speak_on { "开" } else { "关" }}</button>
-                </div>
-                <div class="field">
-                    <span>"备份"</span>
-                    <span class="topact">
-                        <button class="pill" on:click=move |_| {
-                            let txt = store.get_untracked().export_json();
-                            let _ = js_sys::eval(&format!(
-                                "(()=>{{const b=new Blob([{}],{{type:'application/json'}});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='sh-vocab-backup.json';a.click();}})()",
-                                serde_json::to_string(&txt).unwrap_or_else(|_| "\"\"".into())
-                            ));
-                        }>"导出备份"</button>
-                        <button class="pill" on:click=pick_file>"导入备份"</button>
-                    </span>
+
+                    <div class="set-row">
+                        <span>"发音"</span>
+                        <div class="seg">
+                            <button class=if speak_on { "on" } else { "" } on:click=move |_| {
+                                let mut v = store.get_untracked();
+                                v.set_speak(true);
+                                store.set(v);
+                            }>"开"</button>
+                            <button class=if speak_on { "" } else { "on" } on:click=move |_| {
+                                let mut v = store.get_untracked();
+                                v.set_speak(false);
+                                store.set(v);
+                            }>"关"</button>
+                        </div>
+                    </div>
+
+                    <div class="set-row">
+                        <span>"备份"</span>
+                        <span class="pair-btns">
+                            <button class="btn" on:click=move |_| {
+                                let txt = store.get_untracked().export_json();
+                                let _ = js_sys::eval(&format!(
+                                    "(()=>{{const b=new Blob([{}],{{type:'application/json'}});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='sh-vocab-backup.json';a.click();}})()",
+                                    serde_json::to_string(&txt).unwrap_or_else(|_| "\"\"".into())
+                                ));
+                            }>"导出"</button>
+                            <button class="btn" on:click=pick_file>"导入"</button>
+                        </span>
+                    </div>
                 </div>
                 <input id="import-file" class="hidden-file" type="file"
                     accept=".json,application/json" on:change=on_file />
+
                 {move || import_err.get().map(|e| view! { <p class="err">{e}</p> })}
                 {move || pending_import.get().map(|_| view! {
                     <div class="confirm">
-                        <p>"导入备份会覆盖当前两个档案的全部进度，且不能撤销。"</p>
+                        <p>"导入会覆盖这台设备上两个档案的全部进度，不能撤销。"</p>
                         <div class="pair">
-                            <button on:click=move |_| pending_import.set(None)>"取消"</button>
-                            <button class="forgot" on:click=confirm_import>"覆盖并导入"</button>
+                            <button class="ghost" on:click=move |_| pending_import.set(None)>"取消"</button>
+                            <button class="primary" on:click=confirm_import>"覆盖并导入"</button>
                         </div>
                     </div>
                 })}
-                <div class="field">
-                    <span>"坚持"</span>
-                    <span class="streak">{format!("已连续 {} 天", streak)}</span>
-                </div>
-                <p class="note">"进度只存在这台设备的浏览器里。换手机前先导出。"</p>
-                <div class="foot">
-                    <button class="go" on:click=move |_| screen.set(Screen::Home)>"回到首页"</button>
-                </div>
+
+                <p class="meta foot-note">
+                    {format!("已连续 {} 天 · 进度只存在这台设备的浏览器里，换手机前先导出", streak)}
+                </p>
             </section>
         }
         .into_any()
@@ -720,37 +891,11 @@ pub fn App() -> impl IntoView {
 
     view! {
         <main class="app">
-            <header class="top">
-                <span class="brand">"考纲词汇"</span>
-                <span class="topact">
-                    {move || {
-                        let name = store.get().profile().name.clone();
-                        view! {
-                            <button class="pill" on:click=move |_| {
-                                let mut v = store.get_untracked();
-                                let next = if v.active_profile == PROFILE_ME { PROFILE_KID } else { PROFILE_ME };
-                                v.switch_profile(next);
-                                let to = v.profile().name.clone();
-                                store.set(v);
-                                flash_for(format!("已切换到 {to}"));
-                            }>{format!("档案：{name}")}</button>
-                        }
-                    }}
-                    <button class="pill" class:on=move || screen.get() == Screen::Settings
-                        on:click=move |_| screen.set(Screen::Settings)>"设置"</button>
-                </span>
-            </header>
-
-            {move || err.get().map(|e| view! { <p class="err">{e}</p> })}
             {move || toast.get().map(|t| view! {
                 <p class="toast" on:click=move |_| toast.set(None)>{t}</p>
             })}
-            {move || flash.get().map(|t| view! {
-                <p class="toast flash">{t}</p>
-            })}
 
             {move || {
-                // 四个屏都读同一批信号：任何改动都重画当前屏
                 let _ = store.get();
                 let _ = deck_id.get();
                 let _ = index.get();
@@ -758,28 +903,15 @@ pub fn App() -> impl IntoView {
                 let _ = loading.get();
                 let _ = ses.get();
                 let _ = revealed.get();
+                let _ = err.get();
                 match screen.get() {
                     Screen::Home => home_view(),
                     Screen::Study => study_view(),
                     Screen::Wrong => wrong_view(),
                     Screen::Settings => settings_view(),
+                    Screen::Done => done_view(),
                 }
             }}
-
-            <nav class="seg">
-                {[Screen::Home, Screen::Study, Screen::Wrong].into_iter().map(|s| {
-                    view! {
-                        <button class:on=move || screen.get() == s
-                            on:click=move |_| {
-                                if s == Screen::Study {
-                                    open_study();
-                                } else {
-                                    screen.set(s);
-                                }
-                            }>{s.label()}</button>
-                    }
-                }).collect_view()}
-            </nav>
         </main>
     }
 }

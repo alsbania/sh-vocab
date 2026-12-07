@@ -59,6 +59,11 @@ pub struct DeckProgress {
 impl DeckProgress {
     /// 跨天就把今天的新词计数清零；清零前先把昨天记进 history
     pub fn roll_day(&mut self, today: &str) {
+        if self.day.is_empty() {
+            // 刚建出来的条目：今天才第一次计数，不能当成「昨天」清零
+            self.day = today.to_string();
+            return;
+        }
         if self.day != today {
             if !self.day.is_empty() && self.new_today > 0 {
                 self.history.insert(self.day.clone(), self.new_today);
@@ -365,4 +370,94 @@ fn prev_day(day: &str) -> Option<String> {
         date.get_month() + 1,
         date.get_date()
     ))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn 换天清零前把昨天记进历史() {
+        let mut dp = DeckProgress { day: "2026-12-06".into(), new_today: 5, ..Default::default() };
+        dp.roll_day("2026-12-07");
+        assert_eq!(dp.new_today, 0);
+        assert_eq!(dp.day, "2026-12-07");
+        assert_eq!(dp.history.get("2026-12-06"), Some(&5));
+    }
+
+    #[test]
+    fn 同一天不清零() {
+        let mut dp = DeckProgress { day: "2026-12-07".into(), new_today: 5, ..Default::default() };
+        dp.roll_day("2026-12-07");
+        assert_eq!(dp.new_today, 5);
+    }
+
+    // 回归：新档案第一天 day 还是空的，第二次评分不能把当天计数当成「昨天」清零
+    #[test]
+    fn 新档案第一天连续两次评分都计数() {
+        let mut store = Store::default();
+        let today = "2026-12-07";
+        crate::session::apply_rating(
+            &mut store,
+            "words",
+            "words:ability",
+            crate::srs::Rating::Got,
+            1_800_000_000.0,
+            today,
+        );
+        crate::session::apply_rating(
+            &mut store,
+            "words",
+            "words:able",
+            crate::srs::Rating::Got,
+            1_800_000_060.0,
+            today,
+        );
+        let dp = store.profile().deck("words").unwrap();
+        assert_eq!(dp.new_today, 2);
+        assert_eq!(dp.day, today);
+        assert!(dp.history.is_empty());
+    }
+
+    #[test]
+    fn 每日目标夹在五到两百之间() {
+        let mut store = Store::default();
+        store.set_goal(1);
+        assert_eq!(store.profile().goal, 5);
+        store.set_goal(500);
+        assert_eq!(store.profile().goal, 200);
+        store.set_goal(30);
+        assert_eq!(store.profile().goal, 30);
+    }
+
+    #[test]
+    fn 错题按词库隔离且去重() {
+        let mut p = Profile::default();
+        p.add_wrong("words:ability");
+        p.add_wrong("words:ability");
+        p.add_wrong("phrases:a bit");
+        assert_eq!(p.wrong_in("words"), vec!["words:ability"]);
+        assert_eq!(p.wrong_in("phrases"), vec!["phrases:a bit"]);
+        assert_eq!(p.wrong_count_in("words"), 1);
+        p.remove_wrong("words:ability");
+        assert!(p.wrong_in("words").is_empty());
+    }
+
+    #[test]
+    fn 坏备份不会变成空存档() {
+        assert!(Store::replace_from("{不是 json").is_err());
+        assert!(Store::replace_from(r#"{"v":1,"profiles":{}}"#).is_err());
+        let ok = Store::replace_from(r#"{"profiles":{"me":{"name":"我","goal":30}}}"#).unwrap();
+        assert_eq!(ok.profile().goal, 30);
+    }
+
+    #[test]
+    fn 换档案只认存在的档案() {
+        let mut store = Store::default();
+        assert!(store.switch_profile(PROFILE_KID));
+        assert_eq!(store.active_profile, PROFILE_KID);
+        assert!(!store.switch_profile("nobody"));
+        assert_eq!(store.active_profile, PROFILE_KID);
+        assert_eq!(store.profile_ids(), vec![PROFILE_ME, PROFILE_KID]);
+    }
 }

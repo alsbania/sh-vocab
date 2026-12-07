@@ -52,14 +52,14 @@ python tools/build_decks.py
 ```
 src/
   main.rs       入口
-  app.rs        界面（信号 + 三个屏：首页/背诵/错题/设置）
+  app.rs        界面（信号 + 五个屏：今天/背词/完成/错题本/设置）
   models.rs     词条、分组、词库索引
   srs.rs        遗忘曲线排程（7 个盒子）
   storage.rs    本地存档（多档案、进度、错题、导入导出）
 data/           生成的词库（提交进仓库，部署时随站点一起发）
 static/         PWA 图标、manifest、service worker
 tools/          词库构建脚本 + IPA 转换 + CMU 词典
-docs/           决策记录、设计 spec、抽样核对
+docs/           决策记录、前端说明、抽样核对（_archive/ 是废弃的旧设计文档）
 ```
 
 ## 部署

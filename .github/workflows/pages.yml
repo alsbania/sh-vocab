@@ -32,6 +32,9 @@ jobs:
         with:
           version: latest
 
+      - name: Test
+        run: cargo test
+
       - name: Build
         run: |
           trunk build --release --public-url "/${GITHUB_REPOSITORY#*/}/"

@@ -1,6 +1,6 @@
 [package]
 name = "sh-vocab"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2021"
 description = "上海中考考纲词汇 · 背单词 App"
 license = "MIT"

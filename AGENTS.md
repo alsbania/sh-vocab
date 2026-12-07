@@ -28,6 +28,11 @@ data/index.json ──► DeckIndex ──► 取 deck.groups ──► 逐个 f
 
 样式全部在 `style/main.css`，没有 CSS 框架，没有 Tailwind。
 
+界面在 2026-12-07 重写过：没有底部导航，五个屏（今天 / 背词 / 完成 / 错题本 / 设置）都从首页进。
+视觉规则在仓库根目录的 `DESIGN.md`，结构和交互规则在 `docs/frontend.md`；`docs/_archive/` 里是旧界面的文档，已废弃。
+
+本机没装 trunk 时用 `python tools/build_local.py --debug` 出 `dist/`（cargo + `tools/bin/wasm-bindgen.exe`）。
+
 ## 命令
 
 ```bash
