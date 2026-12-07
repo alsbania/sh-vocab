@@ -1,0 +1,67 @@
+name: Android APK
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust (wasm + android target)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown,aarch64-linux-android,armv7-linux-androideabi
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Install trunk
+        uses: jetli/trunk-action@v0.5.0
+        with:
+          version: latest
+
+      - name: Build web assets
+        run: trunk build --release
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Install NDK
+        run: |
+          sdkmanager --install "ndk;27.0.12077973"
+          echo "NDK_HOME=$ANDROID_HOME/ndk/27.0.12077973" >> "$GITHUB_ENV"
+
+      - name: Install Tauri CLI
+        run: npm install -g @tauri-apps/cli@^2
+
+      - name: Init android project
+        run: tauri android init --ci
+
+      - name: Build APK
+        run: tauri android build --apk --ci --target aarch64
+
+      - name: Collect APK
+        run: |
+          find src-tauri/gen/android -name "*.apk" -print
+          mkdir -p out
+          find src-tauri/gen/android -name "*.apk" -exec cp {} out/ \;
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sh-vocab-apk
+          path: out/*.apk
+          if-no-files-found: error
