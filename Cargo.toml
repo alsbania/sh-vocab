@@ -1,0 +1,34 @@
+[package]
+name = "sh-vocab"
+version = "0.1.0"
+edition = "2021"
+description = "上海中考考纲词汇 · 背单词 App"
+license = "MIT"
+
+[dependencies]
+leptos = { version = "0.8", features = ["csr"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+wasm-bindgen = "0.2"
+wasm-bindgen-futures = "0.4"
+js-sys = "0.3"
+console_error_panic_hook = "0.1"
+gloo-net = { version = "0.6", features = ["http"] }
+
+[dependencies.web-sys]
+version = "0.3"
+features = [
+  "Window",
+  "Document",
+  "Storage",
+  "Location",
+  "HtmlAudioElement",
+  "Navigator",
+  "MediaSession",
+]
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
