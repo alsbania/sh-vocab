@@ -36,10 +36,13 @@ data/index.json ──► DeckIndex ──► 取 deck.groups ──► 逐个 f
 ## 命令
 
 ```bash
+cargo test                  # 排程/存档/错题单元测试，交差前必跑
 trunk serve --open          # 本地开发
 trunk build --release       # 出 dist/
 python tools/build_decks.py # 重新生成词库
 ```
+
+改界面之后，除了 `cargo test`，再跑一次浏览器验收（`../work/pw/prove-study.js`，53 项，截图落在 `screenshots/prove/`）。
 
 Windows 上 trunk 需要绝对路径调用（PATH 里有空格目录时 bash 解析不到），且首次编译要把 `TMP`/`TEMP` 指到可写目录，否则 `link.exe` 报 LNK1104。
 

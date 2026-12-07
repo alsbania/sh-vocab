@@ -53,5 +53,7 @@ python -m http.server 8123 --directory dist
 ```
 
 截图和流程验收脚本在 `../work/pw/`：`v4-shots.js`（桌面 1280×800 + 手机 390×844 各六张）、
-`v4-verify.js`（背词、错题重背、完成页、换档案、换词库、改目标、深色模式）。前后对比图在 `screenshots/v4/`。
+`v4-verify.js`（背词、错题重背、完成页、换档案、换词库、改目标、深色模式）、
+`prove-study.js`（背诵系统 53 项断言，控制台报错即失败，截图进 `screenshots/prove/`）、
+`verify-live.js`（对 GitHub Pages 线上地址做同样检查）。前后对比图在 `screenshots/v4/`。
 `trunk serve` / `trunk build --release` 在 CI 和装了 trunk 的机器上照旧可用。
