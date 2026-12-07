@@ -38,10 +38,12 @@ jobs:
         with:
           node-version: "20"
 
-      - uses: android-actions/setup-android@v3
-
       - name: Install NDK
         run: |
+          # ubuntu-latest 自带 Android SDK（ANDROID_HOME 已设置），不需要 setup-android；
+          # 新版 runner 上 setup-android@v3 会去找已废弃的 "tools" 包然后失败。
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          yes | sdkmanager --licenses > /dev/null 2>&1 || true
           sdkmanager --install "ndk;27.0.12077973"
           echo "NDK_HOME=$ANDROID_HOME/ndk/27.0.12077973" >> "$GITHUB_ENV"
 

@@ -5,7 +5,7 @@
 
 | # | 单词 | 音标 | 词性 | 释义 | 例句(英) | 页码 |
 |---|---|---|---|---|---|---|
-| 1 | ability | /əˈbɪləˌtiː/ | n. | 能力；才能 | Sue has the ability to succeed in business. | 1 |
+| 1 | ability | /əˈbɪləti/ | n. | 能力；才能 | Sue has the ability to succeed in business. | 1 |
 | 60 | American | /əˈmerəkən/ | adj. n. | 美国的；美洲的 美国人 | The man speaks French with an American accent. | 11 |
 | 119 | bad | /ˈbæd/ | adj. | 坏的；有害的；不利的 | How bad he is！ | 20 |
 | 178 | block | /ˈblɒk/ | n. v. | 一排房屋；街区（街道中间的区域）；大块 阻止 | He lives in that block. | 27 |
@@ -14,7 +14,7 @@
 | 355 | correctly | /kəˈektli/ | adv. | 正确地 | The writer expresses himself correctly in English. | 50 |
 | 414 | desk | /ˈdesk/ | n. | 书桌，写字台 | The orange on the desk is for you，David. | 56 |
 | 473 | ear | /ˈiː/ | n. | 耳朵 | Julia sang too terribly for me to believe my ears. | 62 |
-| 532 | exam | /ɪˈɡzæm/ | n. | 考试，测试；检查 | After we pass the exams, we will celebrate by having a party | 70 |
+| 532 | exam | /ɪɡˈzæm/ | n. | 考试，测试；检查 | After we pass the exams, we will celebrate by having a party | 70 |
 | 591 | final | /ˈfaɪnəl/ | adj. | 最后的；终极的 | In some cases, you can hardly tell who is the final winner. | 78 |
 | 650 | frighten | /ˈfraɪtən/ | v. | 使害怕 | Even a mouse can frighten a guilty man. | 86 |
 | 709 | hair | /ˈhe/ | n. | 头发 | The beautiful girl has long hair. | 94 |

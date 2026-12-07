@@ -26,6 +26,17 @@ MAP = {
 
 CMU_PATH = Path(__file__).resolve().parent / "data" / "cmudict.dict.gz"
 
+# 英语里合法的「音节首」两辅音组合。判断重音落点时用它来决定往前吃几个辅音：
+# (k,t) 不合法 → activity 的 k 留给前一个音节。
+VALID_ONSET_PAIRS = {
+    ("p", "l"), ("p", "r"), ("p", "j"), ("b", "l"), ("b", "r"), ("b", "j"),
+    ("t", "r"), ("t", "w"), ("t", "j"), ("d", "r"), ("d", "w"), ("d", "j"),
+    ("k", "l"), ("k", "r"), ("k", "w"), ("k", "j"), ("ɡ", "l"), ("ɡ", "r"), ("ɡ", "w"),
+    ("f", "l"), ("f", "r"), ("f", "j"), ("v", "j"), ("θ", "r"), ("θ", "w"), ("ʃ", "r"),
+    ("m", "j"), ("n", "j"), ("h", "j"), ("s", "p"), ("s", "t"), ("s", "k"),
+    ("s", "m"), ("s", "n"), ("s", "l"), ("s", "w"), ("s", "j"), ("s", "f"),
+}
+
 # BATH 分化：这些词英式读 ɑː，美式（CMU）读 æ。
 # 中考考纲手册用英式，所以把这些词里的 æ 换回 ɑː。
 BATH_WORDS = {
@@ -78,6 +89,15 @@ class Cmudict:
                          "src": base})
         if not segs:
             return ""
+        # 词尾 -ty / -y 的次重音是 CMU 的标注习惯（ability、activity），
+        # 传统词典不标，而且会读成 -tiː。这里把末尾那个次重音降为普通 i。
+        if word.lower().endswith(("y", "ies")):
+            for seg in reversed(segs):
+                if seg["v"]:
+                    if seg["s"] == 2 and seg["src"] == "IY":
+                        seg["s"] = 0
+                        seg["ipa"] = "i"
+                    break
         # AH0 弱读成 ə；IY0/UW0/ER0 同理去掉长音
         for seg in segs:
             if seg["s"] != 0:
@@ -104,17 +124,21 @@ class Cmudict:
                 if nxt is None or not nxt["v"]:
                     continue
             out.append(seg)
-        # 重音标记放到音节起点：往前吃辅音簇，但响音（m/n/ŋ/l/r）后还接辅音时
-        # 说明它关闭的是上一个音节，不能一起带走（computer 不能读成 kəˈmpjuːtə）
-        SONORANT = {"m", "n", "ŋ", "l", "r"}
+        # 重音标记放到音节起点：往前吃辅音，但只吃合法的音节首辅音簇。
+        # 靠这条规则，activity 是 /ækˈtɪvəti/ 而不是 /ˈæktɪvəti/ 或 /æˈktɪvəti/，
+        # computer 是 /kəmˈpjuːtə/ 而不是 /kəˈmpjuːtə/。
         marks = {}
         for i, seg in enumerate(out):
             if seg["s"] not in (1, 2):
                 continue
             j = i - 1
+            taken: list[str] = []
             while j >= 0 and not out[j]["v"]:
-                if out[j]["ipa"] in SONORANT and j + 1 <= i - 1:
+                ch = out[j]["ipa"]
+                if taken and (ch, taken[0]) not in VALID_ONSET_PAIRS:
+                    # 再往前就不是同一个音节了（例如 activity 的 k 属于前一个音节）
                     break
+                taken.insert(0, ch)
                 j -= 1
             j += 1
             marks.setdefault(j, "")

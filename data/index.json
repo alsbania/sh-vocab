@@ -13,7 +13,7 @@
      "key": "A",
      "count": 115,
      "file": "data/words/A.json",
-     "bytes": 34709
+     "bytes": 34705
     },
     {
      "key": "B",
@@ -25,7 +25,7 @@
      "key": "C",
      "count": 151,
      "file": "data/words/C.json",
-     "bytes": 44199
+     "bytes": 44195
     },
     {
      "key": "D",
@@ -79,7 +79,7 @@
      "key": "L",
      "count": 68,
      "file": "data/words/L.json",
-     "bytes": 21063
+     "bytes": 21059
     },
     {
      "key": "M",
@@ -91,7 +91,7 @@
      "key": "N",
      "count": 45,
      "file": "data/words/N.json",
-     "bytes": 13813
+     "bytes": 13809
     },
     {
      "key": "O",
@@ -103,7 +103,7 @@
      "key": "P",
      "count": 143,
      "file": "data/words/P.json",
-     "bytes": 38034
+     "bytes": 38030
     },
     {
      "key": "Q",
