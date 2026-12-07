@@ -158,7 +158,7 @@ button { font: inherit; color: inherit; }
   display: flex;
   align-items: flex-end;
   gap: 1px;
-  height: 62px;
+  height: 46px;
   margin-top: 30px;
   border-bottom: 1px solid var(--rule);
 }
@@ -166,9 +166,8 @@ button { font: inherit; color: inherit; }
   flex: 1;
   height: 100%;
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: flex-end;
+  align-items: flex-end;
+  justify-content: center;
 }
 .az u {
   position: relative;
@@ -186,7 +185,20 @@ button { font: inherit; color: inherit; }
   text-decoration: none;
   transition: height 240ms var(--ease);
 }
-.az span { font-size: 12px; line-height: 14px; color: var(--muted); margin-top: 3px; }
+/* 字母单独一行做轴标签，和柱之间留 4px；10px 字号在 390 宽下 26 个字母互不重叠 */
+.azlab {
+  display: flex;
+  gap: 1px;
+  margin-top: 4px;
+}
+.azlab span {
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+  font-size: 10px;
+  line-height: 12px;
+  color: var(--muted);
+}
 .decks { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
 
 .study-top {
@@ -263,6 +275,13 @@ button { font: inherit; color: inherit; }
   font-size: 14px;
 }
 .pair button b { font-weight: 600; }
+.pair button small {
+  display: block;
+  font-size: 11px;
+  line-height: 1.35;
+  color: var(--muted);
+  margin-top: 2px;
+}
 
 .go {
   width: 100%;
@@ -321,6 +340,17 @@ button { font: inherit; color: inherit; }
   font-size: 18px;
 }
 .note { font-size: 13px; color: var(--muted); margin: 12px 0 0; }
+.hidden-file { display: none; }
+.confirm {
+  margin-top: 12px;
+  padding: 12px;
+  border: 1px solid var(--mark);
+  border-radius: 2px;
+}
+.confirm p { margin: 0 0 10px; font-size: 14px; }
+.confirm .pair { margin-bottom: 0; }
+.confirm .pair button.forgot { border-color: var(--mark); color: var(--mark); }
+.streak { font-size: 14px; color: var(--muted); }
 
 .seg {
   display: flex;

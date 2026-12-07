@@ -354,7 +354,7 @@ impl Store {
 /// 「2026-12-07」往前退一天，返回「2026-12-06」。交给浏览器的 Date 处理跨月跨年。
 fn prev_day(day: &str) -> Option<String> {
     let mut it = day.split('-');
-    let y: i32 = it.next()?.parse().ok()?;
+    let y: u32 = it.next()?.parse().ok()?;
     let m: i32 = it.next()?.parse().ok()?;
     let d: i32 = it.next()?.parse().ok()?;
     let date = js_sys::Date::new_with_year_month_day(y, m - 1, d);

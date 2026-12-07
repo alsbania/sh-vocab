@@ -8,10 +8,11 @@
 
 use leptos::prelude::*;
 use serde::Deserialize;
-use wasm_bindgen_futures::spawn_local;
+use wasm_bindgen::JsCast;
+use wasm_bindgen_futures::{spawn_local, JsFuture};
 
 use crate::audio::speak;
-use crate::models::{DeckIndex, Word};
+use crate::models::{tag_group, DeckIndex, Word};
 use crate::session::{self, ItemKind, Session};
 use crate::srs::{self, Rating};
 use crate::storage::{DeckProgress, Store, WordState, PROFILE_KID, PROFILE_ME};
@@ -77,7 +78,10 @@ async fn load_deck(
     let mut all: Vec<Word> = Vec::new();
     for g in &deck.groups {
         match fetch_json::<Vec<Word>>(g.file.clone()).await {
-            Ok(mut v) => all.append(&mut v),
+            Ok(mut v) => {
+                tag_group(&mut v, &g.key);
+                all.append(&mut v);
+            }
             Err(e) => {
                 err.set(Some(e));
                 loading.set(false);
@@ -85,8 +89,24 @@ async fn load_deck(
             }
         }
     }
+    tidy_order(&mut all);
     words.set(all);
     loading.set(false);
+}
+
+/// 同字母组内，含非字母字符的词（如 "A.M."）排到纯字母词后面。
+/// 只动 Rust 侧的展示顺序，不改 data/，也不打乱 A→Z 的分组顺序。
+fn tidy_order(words: &mut [Word]) {
+    let mut i = 0;
+    while i < words.len() {
+        let g = words[i].g.clone();
+        let mut j = i;
+        while j < words.len() && words[j].g == g {
+            j += 1;
+        }
+        words[i..j].sort_by_key(|w| !w.w.chars().all(|c| c.is_ascii_alphabetic()));
+        i = j;
+    }
 }
 
 /// 七个盒子里各有多少词（首页那把尺）
@@ -110,11 +130,20 @@ pub fn App() -> impl IntoView {
     let revealed = RwSignal::new(false);
     let ses = RwSignal::new(Session::default());
     let toast = RwSignal::new(None::<String>);
+    let pending_import = RwSignal::new(None::<String>);
+    let import_err = RwSignal::new(None::<String>);
 
     // 任何改动都立刻落盘
     Effect::new(move |_| {
         let s = store.get();
         s.save();
+    });
+
+    // 打开就翻页：昨天的新词计数归档进历史，首页不会还显示昨天的数
+    Effect::new(move |_| {
+        let mut s = store.get_untracked();
+        s.roll_day_all(&srs::today_key());
+        store.set(s);
     });
 
     // 启动：拿词库索引，再加载当前词库
@@ -177,7 +206,7 @@ pub fn App() -> impl IntoView {
     let start_extra = move || {
         let mut s = store.get_untracked();
         let did = deck_id.get_untracked();
-        let q = session::build_extra(&mut s, &did, &words.get_untracked(), 10);
+        let q = session::build_extra(&mut s, &did, &words.get_untracked(), 5);
         store.set(s);
         if q.is_empty() {
             toast.set(Some("这本词库已经背到头了".to_string()));
@@ -256,12 +285,15 @@ pub fn App() -> impl IntoView {
             .get()
             .and_then(|ix| ix.deck(&did).map(|d| (d.groups.clone(), d.count)))
             .unwrap_or_default();
-        let stats: Vec<GroupStat> = groups
-            .iter()
-            .map(|g| GroupStat {
-                key: g.key.clone(),
-                count: g.count,
-                learned: dp.group_touched(&g.key),
+        // 固定铺满 A–Z 26 个槽位：词库里没有的字母（比如 X）也留一个空槽，
+        // 轴标签始终是完整的 26 个字母，孩子能逐个念出来。
+        let stats: Vec<GroupStat> = ('A'..='Z')
+            .map(|c| {
+                let key = c.to_string();
+                match groups.iter().find(|g| g.key.eq_ignore_ascii_case(&key)) {
+                    Some(g) => GroupStat { key, count: g.count, learned: dp.group_touched(&g.key) },
+                    None => GroupStat { key, count: 0, learned: 0 },
+                }
             })
             .collect();
         (plan, wrong, touched, total, boxes, stats)
@@ -299,7 +331,7 @@ pub fn App() -> impl IntoView {
         } else if plan.new_left > 0 {
             ("继续背".to_string(), format!("还剩 {} 个", plan.new_left))
         } else {
-            ("再背 10 个".to_string(), "今天的量已经做完了".to_string())
+            ("再背 5 个".to_string(), "今天的量已经做完了".to_string())
         };
         view! {
             <section class="screen">
@@ -318,18 +350,31 @@ pub fn App() -> impl IntoView {
                 </div>
 
                 <div class="box">
-                    <h3>{format!("遗忘曲线 · {} 个词在尺上的位置", touched)}</h3>
-                    <div class="ticks">
-                        {boxes.iter().enumerate().map(|(b, n)| {
-                            let h = 4 + (56 * (*n)) / maxb;
-                            let cls = if *n > 0 { "has" } else { "" };
-                            view! {
-                                <div class=cls style={format!("height:{h}px")}>
-                                    <em>{*n}</em><b>{BOX_LABELS[b]}</b>
+                    {if boxes.iter().all(|n| *n == 0) {
+                        view! {
+                            <>
+                                <h3>"遗忘曲线"</h3>
+                                <p class="note">"背过的词会按 1 / 2 / 4 / 7 / 15 / 30 天回到这里"</p>
+                            </>
+                        }.into_any()
+                    } else {
+                        view! {
+                            <>
+                                <h3>{format!("遗忘曲线 · {} 个词在尺上的位置", touched)}</h3>
+                                <div class="ticks">
+                                    {boxes.iter().enumerate().map(|(b, n)| {
+                                        let h = 4 + (56 * (*n)) / maxb;
+                                        let cls = if *n > 0 { "has" } else { "" };
+                                        view! {
+                                            <div class=cls style={format!("height:{h}px")}>
+                                                <em>{*n}</em><b>{BOX_LABELS[b]}</b>
+                                            </div>
+                                        }
+                                    }).collect_view()}
                                 </div>
-                            }
-                        }).collect_view()}
-                    </div>
+                            </>
+                        }.into_any()
+                    }}
                 </div>
 
                 <div class="az">
@@ -339,10 +384,12 @@ pub fn App() -> impl IntoView {
                         view! {
                             <div>
                                 <u style={format!("height:{h}px")}><s style={format!("height:{pct}%")}></s></u>
-                                <span>{g.key.clone()}</span>
                             </div>
                         }
                     }).collect_view()}
+                </div>
+                <div class="azlab">
+                    {stats.iter().map(|g| view! { <span>{g.key.to_uppercase()}</span> }).collect_view()}
                 </div>
                 <div class="scale">
                     <span>"A–Z · 26 组"</span>
@@ -370,6 +417,9 @@ pub fn App() -> impl IntoView {
                         </button>
                         <button on:click=move |_| start_daily()>
                             "待复习 "<b>{plan.due}</b>
+                            {(plan.soon > 0).then(|| view! {
+                                <small>{format!("另有 {} 个 10 分钟后再考", plan.soon)}</small>
+                            })}
                         </button>
                     </div>
                     <button class="go" on:click=move |_| {
@@ -516,8 +566,56 @@ pub fn App() -> impl IntoView {
         .into_any()
     };
 
+    // 导入备份：先挑文件、读文本，二次确认之后才覆盖
+    let pick_file = move |_: web_sys::MouseEvent| {
+        if let Some(el) = web_sys::window()
+            .and_then(|w| w.document())
+            .and_then(|d| d.get_element_by_id("import-file"))
+        {
+            let input: web_sys::HtmlInputElement = el.unchecked_into();
+            input.click();
+        }
+    };
+
+    let on_file = move |ev: web_sys::Event| {
+        let Some(target) = ev.target() else { return };
+        let input: web_sys::HtmlInputElement = target.unchecked_into();
+        let Some(file) = input.files().and_then(|l| l.get(0)) else { return };
+        input.set_value("");
+        spawn_local(async move {
+            match JsFuture::from(file.text()).await {
+                Ok(v) => match v.as_string() {
+                    Some(txt) => {
+                        import_err.set(None);
+                        pending_import.set(Some(txt));
+                    }
+                    None => import_err.set(Some("读不出文件内容".to_string())),
+                },
+                Err(_) => import_err.set(Some("读文件失败".to_string())),
+            }
+        });
+    };
+
+    let confirm_import = move |_: web_sys::MouseEvent| {
+        let Some(txt) = pending_import.get_untracked() else { return };
+        match Store::replace_from(&txt) {
+            Ok(new) => {
+                store.set(new);
+                ses.set(Session::default());
+                pending_import.set(None);
+                import_err.set(None);
+                toast.set(Some("备份已导入".to_string()));
+            }
+            Err(e) => {
+                pending_import.set(None);
+                import_err.set(Some(e));
+            }
+        }
+    };
+
     let settings_view = move || {
         let s = store.get();
+        let streak = s.streak_days(&srs::today_key());
         let ids = s.profile_ids();
         let active = s.active_profile.clone();
         let goal = s.profile().goal;
@@ -572,13 +670,32 @@ pub fn App() -> impl IntoView {
                 </div>
                 <div class="field">
                     <span>"备份"</span>
-                    <button class="pill" on:click=move |_| {
-                        let txt = store.get_untracked().export_json();
-                        let _ = js_sys::eval(&format!(
-                            "(()=>{{const b=new Blob([{}],{{type:'application/json'}});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='sh-vocab-backup.json';a.click();}})()",
-                            serde_json::to_string(&txt).unwrap_or_else(|_| "\"\"".into())
-                        ));
-                    }>"导出备份"</button>
+                    <span class="topact">
+                        <button class="pill" on:click=move |_| {
+                            let txt = store.get_untracked().export_json();
+                            let _ = js_sys::eval(&format!(
+                                "(()=>{{const b=new Blob([{}],{{type:'application/json'}});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='sh-vocab-backup.json';a.click();}})()",
+                                serde_json::to_string(&txt).unwrap_or_else(|_| "\"\"".into())
+                            ));
+                        }>"导出备份"</button>
+                        <button class="pill" on:click=pick_file>"导入备份"</button>
+                    </span>
+                </div>
+                <input id="import-file" class="hidden-file" type="file"
+                    accept=".json,application/json" on:change=on_file />
+                {move || import_err.get().map(|e| view! { <p class="err">{e}</p> })}
+                {move || pending_import.get().map(|_| view! {
+                    <div class="confirm">
+                        <p>"导入备份会覆盖当前两个档案的全部进度，且不能撤销。"</p>
+                        <div class="pair">
+                            <button on:click=move |_| pending_import.set(None)>"取消"</button>
+                            <button class="forgot" on:click=confirm_import>"覆盖并导入"</button>
+                        </div>
+                    </div>
+                })}
+                <div class="field">
+                    <span>"坚持"</span>
+                    <span class="streak">{format!("已连续 {} 天", streak)}</span>
                 </div>
                 <p class="note">"进度只存在这台设备的浏览器里。换手机前先导出。"</p>
                 <div class="foot">
